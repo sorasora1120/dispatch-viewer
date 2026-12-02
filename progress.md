@@ -257,3 +257,4 @@
 - 11/23 電話番号を全部イエローページ（yellowpages.ca）で確かめた：`python3 tools/yp_check.py`（結果は tools/yp_cache.json）→ `--apply` で shops.html に yp と pq（ok＝一致 284・diff＝イエローページは別の番号 68〈pa の先頭〉・yp＝イエローページだけ）→ `python3 tools/call_list.py` で call.html と call-list.csv。コールリストのシートは全部のお店587（番号なし26も）、結果・メモ・日付の列はなし（Soraの希望）。OpenStreetMap（overpass）はここからつながらなかった
 - 11/22 これからは githack を使わず sorasora1120.github.io の普通の URL で渡す（本人の希望）
 - 12/02 英語の縦長ショート動画（Web制作の宣伝・28秒）を作った：sns/video/web-design-reel-1.mp4。台本→AIの声（Kokoro、af_heart、無料・ローカル。モデルは GitHub の kokoro-onnx releases から）→見本4つを iframe でスクロールして Playwright で1コマずつ撮る→ffmpeg で声＋音楽（Mixkit 無料 801番）を合わせる。$250 は最初の3店の値段（ふつう$400）
+- 12/02「AIで作り上げるんじゃなくて素材を集めて編集して」→ 2本目 sns/video/web-design-reel-2.mp4：Mixkit の無料実写（48714 店員・43270 スマホ・810 ラテ・43241 床屋・42469 ピザ・15901 レジ・3574 コーヒー）＋見本サイトの画面録画（Playwright で 360x640×3）を ffmpeg でカット編集、テロップ（PNG）・字幕・AIの声・音楽
