@@ -63,9 +63,9 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
   <details class="card steps">
     <summary>📖 進め方（はじめに読む）</summary>
     <p><b>① フォロー＋いいね</b>（1日目）お店のページをフォローして、最近の投稿に「いいね」。メッセージはまだ。</p>
-    <p><b>② コメント</b>（2〜3日後）写真を見て本当に思ったことを1文。宣伝はしない。</p>
-    <p><b>③ はじめてのDM</b>（その1週間後）留学生の探究として2つだけ質問。売り込みは書かない。</p>
-    <p><b>④ 返事が来たら</b>その日のうちにお礼＋ちょっと役立つ話。1週間返事がなければ、軽くもう1回だけ。それでもなければ終わり。</p>
+    <p><b>② コメント</b>（2日後）写真に、お店の人が一言で答えられる質問をコメント。コメントに返事をもらえると、DMも読んでもらいやすい。</p>
+    <p><b>③ はじめてのDM</b>（5日後）質問は1つだけ、「口コミ・Google・Facebook・通りがかり？」と選ぶだけで答えられる形。売り込みは書かない。</p>
+    <p><b>④ 返事が来たら</b>その日のうちにお礼＋2つ目の質問 → 答えてくれたらお礼＋ちょっと役立つ話。1週間返事がなければ、軽くもう1回だけ。それでもなければ終わり。</p>
     <p><b>⑤ お店に行く</b>（2〜3週目）何か買って「Facebook でメッセージした学生です」とあいさつ。</p>
     <p><b>⑥ 提案</b>「ネットのここが困ってる」と言われていた時だけ、「無料で見本を作れるけど見る？」と聞く。</p>
     <p class="mute">新しく始めるのは1日5店まで。コピペそのままより、お店に合わせて1語でも変えると返事が来やすい。送るボタンは自分で押す。</p>
@@ -103,33 +103,33 @@ const who = () => `I'm ${me.name || "[Name]"}, an exchange student from Japan${m
 
 // コメントの例（種類ごと）。写真を見て1語でも変える
 const COMMENT = {
-  "飲食": ["That looks so good! What's the one dish everyone orders here?", "Wow, this looks delicious. Adding it to my list!"],
-  "美容": ["This looks amazing, love the colour!", "Such beautiful work, the details are so clean!"],
-  "お店": ["Such a nice selection! Is this new in store?", "Love this, what a great find!"],
-  "サービス": ["Great job on this one!", "Looks like a great result, nice work!"],
-  "教室・ジム": ["Love the energy here!", "This looks like so much fun, great class!"],
-  "車": ["Nice work on this one!", "Looks brand new, great job!"]
+  "飲食": ["That looks so good! What's the one dish everyone orders here?", "Wow, this looks delicious. Is this on the menu every day?"],
+  "美容": ["This looks amazing, love the colour! How long did it take?", "Such beautiful work! Is this style popular right now?"],
+  "お店": ["Such a nice selection! Is this new in store?", "Love this! Do you have it in other colours?"],
+  "サービス": ["Great result! How long did this one take?", "Nice work! Is this something you do a lot?"],
+  "教室・ジム": ["Love the energy here! Is this class good for beginners?", "This looks like so much fun! What day is this class?"],
+  "車": ["Looks brand new! How long did this one take?", "Nice work! Is this a common job for you?"]
 };
-const DM1 = s => `Hi! ${who()} For a school project, I'm learning how local shops in Windsor find new customers, and I really like ${s.n}. Could I ask you two quick questions?
+// 最初のDMは短く・質問1つ・選ぶだけで答えられる形（2026-12-02「最初の返事が来やすい方がいい」）
+const DM1 = s => `Hi! ${who()} 👋 Quick question for a school project: how do most new customers find ${s.n}?
 
-1) How do most new customers find you?
-2) Is there anything online that's hard or annoying for you right now?
-
-No worries at all if you're busy. Thank you! 😊`;
-const NUDGE = s => `Hi again! Just checking if you saw my message about my school project. Totally fine if you're busy, thank you anyway! 😊`;
-const THANKS = s => `Thank you so much, this really helps my project! One small thing I learned: shops that keep their hours and photos up to date on Google Maps usually get more people stopping by. Hope that helps! I'd love to visit ${s.n} soon.`;
+Word of mouth, Google, Facebook, or walking by? 😊`;
+const Q2 = s => `Thank you so much, that really helps! One more if that's okay: is there anything online that's hard or annoying for you right now? (Totally fine if not!)`;
+const NUDGE = s => `Hi again! Just a one-word answer is perfect: word of mouth, Google, Facebook, or walking by? Totally fine if you're busy 😊`;
+const THANKS = s => `Thank you, this really helps my project! One small thing I learned: shops that keep their hours and photos up to date on Google Maps usually get more people stopping by. Hope that helps! I'd love to visit ${s.n} soon.`;
 const VISIT = s => `（お店で言う）Hi! I'm ${me.name || "[Name]"}, the student who messaged you on Facebook. Thanks again for answering my questions!`;
 const OFFER = s => `Hi! You mentioned ${(st[keyOf(s)] || {}).prob || "[困っていたこと]"}. I actually made a free sample website idea for ${s.n}. Would you like to see it? No pressure at all, it's free to look. (If you'd rather not get messages like this, just let me know.)`;
 
 // 段階：やること・例文・次までの日数
 const STEPS = [
   { t: "① フォロー＋いいね", todo: "お店のページを開いてフォローして、最近の投稿に「いいね」。メッセージはまだ送らない。", wait: 2 },
-  { t: "② コメント", todo: "最近の写真に、本当に思ったことを1文コメント（下は例）。", msg: s => (COMMENT[s.g] || COMMENT["お店"])[(s.n.length) % 2], wait: 7 },
-  { t: "③ はじめてのDM", todo: "メッセージで探究の質問を送る。売り込みは書かない。", msg: DM1, wait: 7, dm: true },
+  { t: "② コメント（質問つき）", todo: "最近の写真に、お店の人が一言で答えられる質問をコメント（下は例。写真に合わせて変える）。", msg: s => (COMMENT[s.g] || COMMENT["お店"])[(s.n.length) % 2], wait: 5 },
+  { t: "③ はじめてのDM（1問だけ）", todo: "質問は1つだけ、選んで答えられる形で。売り込みは書かない。", msg: DM1, wait: 7, dm: true },
   { t: "④ 返事待ち", todo: "1週間たっても返事がなければ、軽くもう1回だけ（下）。返事が来たら「💬 返事きた」。", msg: NUDGE, wait: 7, dm: true },
-  { t: "⑤ お礼＋役立つ話", todo: "返事のお礼と、ちょっと役立つ話を送る。返事の内容は下のメモに。", msg: THANKS, wait: 10, dm: true },
-  { t: "⑥ お店に行く", todo: "お店に行って何か買って、あいさつ。", msg: VISIT, wait: 7 },
-  { t: "⑦ 見本を提案", todo: "ネットのことで困っていると言われていたら、見本を提案（困っていなければ、ここで終わりでOK。仲良くしておく）。", msg: OFFER, wait: 0, dm: true }
+  { t: "⑤ お礼＋2つ目の質問", todo: "その日のうちにお礼と、2つ目の質問。答えは下のメモに。", msg: Q2, wait: 5, dm: true },
+  { t: "⑥ お礼＋役立つ話", todo: "答えてくれたお礼と、ちょっと役立つ話を送る。", msg: THANKS, wait: 10, dm: true },
+  { t: "⑦ お店に行く", todo: "お店に行って何か買って、あいさつ。", msg: VISIT, wait: 7 },
+  { t: "⑧ 見本を提案", todo: "ネットのことで困っていると言われていたら、見本を提案（困っていなければ、ここで終わりでOK。仲良くしておく）。", msg: OFFER, wait: 0, dm: true }
 ];
 const stateOf = s => st[keyOf(s)];
 const isDue = x => x && !x.stop && x.step < STEPS.length && (x.next || "") <= today();
@@ -177,7 +177,7 @@ function draw() {
       ${m ? `<div class="msg">${esc(m)}</div>` : ""}
       <div class="btns">${fbBtn}${msgBtn}${m ? `<button data-a="copy">例文をコピー</button>` : ""}<button class="pri" data-a="done">やった → 次へ</button>
         ${x.step >= 2 && !x.rep ? `<button data-a="rep">💬 返事きた</button>` : ""}${x.step === 3 ? `<button data-a="end">返事なし → 終わり</button>` : ""}<button data-a="stop">おやすみ</button></div>
-      ${x.step >= 4 ? `<input class="note" data-f="prob" placeholder="困っていること（例：their menu is only on Facebook）" value="${esc(x.prob || "")}">` : ""}
+      ${x.step >= 5 ? `<input class="note" data-f="prob" placeholder="困っていること（例：their menu is only on Facebook）" value="${esc(x.prob || "")}">` : ""}
       ${noteBox(x)}
     </div>`;
   }).join("") || `<p style="text-align:center;color:var(--mute);padding:30px">${flt === "today" ? "今日やることはなし。「🆕 新しく始める」から1日5店まで。" : "ここには何もありません"}</p>`;
