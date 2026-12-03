@@ -63,7 +63,7 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
     <p class="mute" style="margin-top:6px">この端末にだけ保存。</p>
     <div class="chips" id="towns"></div>
     <p><b>流れ</b>（お店ごとに自動で進む）：① フォロー＋いいね → ② 投稿にひとことコメント → ③ あいさつのDM（お願いはしない）→ ④ お客さんとしてお店に行く。そのあとは、返事や話した内容をここ（Claude）に貼れば、次に何を送るか一緒に考える。</p>
-    <p class="mute">ボタンを押すと、文がコピーされて Facebook が開く。お店に合わせて1語でも変えてから送ると返事が来やすい。送るのは自分で。1日に新しく始めるのは5店まで（自動で選ぶ）。</p>
+    <p class="mute">ボタンを押すと、文がコピーされて Facebook が開く。お店に合わせて1語でも変えてから送ると返事が来やすい。送るのは自分で。毎日5店を自動で選ぶ。もっとやりたい日は一番下の「＋ 新しいお店を5店ふやす」。</p>
     <div class="btns"><button id="copy">📋 Claude 用にコピー</button><button id="reset">今日のお店を選び直す</button></div>
   </details>
 </main>
@@ -100,15 +100,16 @@ const STEPS = [
 ];
 const due = x => x && !x.stop && x.step < STEPS.length && (x.next || "") <= today();
 let town = (me.fbTown || "すべて");
-function pickToday() {
-  const t = today(); if (st.__day === t) return;
-  // 今日の新しいお店を自動で5店（町の設定があればその町から、種類がばらけるように）
+function pickToday() { const t = today(); if (st.__day === t) return; addNew(DAY); st.__day = t; save(); }
+// 新しいお店を n 店足す（町の設定があればその町から、種類がばらけるように）
+function addNew(n) {
+  const t = today();
   const fresh = SHOPS.filter(s => !st[keyOf(s)] && (town === "すべて" || s.t === town));
   const pick = [], seen = {};
-  for (const s of fresh) { if (pick.length >= DAY) break; if ((seen[s.g] || 0) < 2) { pick.push(s); seen[s.g] = (seen[s.g] || 0) + 1; } }
-  for (const s of fresh) { if (pick.length >= DAY) break; if (!pick.includes(s)) pick.push(s); }
+  for (const s of fresh) { if (pick.length >= n) break; if ((seen[s.g] || 0) < 2) { pick.push(s); seen[s.g] = (seen[s.g] || 0) + 1; } }
+  for (const s of fresh) { if (pick.length >= n) break; if (!pick.includes(s)) pick.push(s); }
   pick.forEach(s => st[keyOf(s)] = { step: 0, next: t, start: t });
-  st.__day = t; save();
+  save(); return pick.length;
 }
 function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => st[keyOf(b)].step - st[keyOf(a)].step); }
 function draw() {
@@ -119,7 +120,8 @@ function draw() {
     return `<div class="shop" data-k="${esc(keyOf(s))}"><h3>${esc(s.n)}</h3><div class="meta">${esc(s.c)} · ${esc(s.a)}, ${esc(s.t)}</div>
       <span class="st due">${S.t}</span><div class="todo">${esc(S.todo)}</div>${m ? `<div class="msg">${esc(m)}</div>` : ""}
       <div class="btns"><button class="pri" data-a="go">${S.btn}</button><button data-a="skip" style="margin-left:auto">このお店はやめる</button></div></div>`;
-  }).join("") || `<div class="card" style="text-align:center">今日はおわり 🎉<br><span class="mute">明日また開いてね。返事が来たら、ここ（Claude）に貼ってくれれば次の文を考えるよ。</span></div>`;
+  }).join("") + (L.length ? "" : `<div class="card" style="text-align:center">今日はおわり 🎉<br><span class="mute">明日また開いてね。返事が来たら、ここ（Claude）に貼ってくれれば次の文を考えるよ。</span></div>`)
+    + `<button class="more" id="add5">＋ 新しいお店を5店ふやす</button>`;
   const TOWNS = ["すべて", ...new Set(SHOPS.map(s => s.t))];
   $("towns").innerHTML = TOWNS.map(t => `<button class="chip${t === town ? " on" : ""}" data-t="${esc(t)}">${t === "すべて" ? "すべての町" : esc(t)}</button>`).join("");
 }
@@ -132,6 +134,7 @@ $("list").addEventListener("click", e => {
   x.log = (x.log || []).concat(today() + " " + S.t); x.step++; x.next = addDays(S.wait); save();
   toast(S.msg ? "文をコピーした。貼って送ってね" : "OK！"); setTimeout(draw, 300);
 });
+$("list").addEventListener("click", e => { if (e.target.id !== "add5") return; const n = addNew(5); toast(n ? n + "店ふやした" : "もうお店がない（町の設定を変えてみて）"); draw(); });
 $("towns").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; town = b.dataset.t; me.fbTown = town; saveMe(); draw(); });
 $("me").value = me.name || ""; $("school").value = me.school || "";
 $("me").addEventListener("input", () => { me.name = $("me").value.trim(); saveMe(); draw(); });
