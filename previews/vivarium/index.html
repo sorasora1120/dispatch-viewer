@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#071009">
 <title>The Vivarium · Sample website</title>
 <!-- 2026-12-03 v4：「しつこい・情報がちゃんとわかるように・ラグく見える」→ 長いスクロール演出（ピン留め・動画・GSAP）をやめて、
-     上から「何のお店か→何があるか→行き方・連絡先」がすぐわかる普通のページに。動きはふわっと出るだけ（transform と opacity）。
+     上から「何のお店か→何があるか→行き方・連絡先」がすぐわかる普通のページに。動きはなし（2026-12-03「ふわっと出てスクロール止めるのうざい」）。
      わかっていることだけ書く（住所・SNS・爬虫類と用品）。電話番号は Sora が「違った」と言ったので載せない。営業時間はお店の返事どおり「来る前に連絡を」。
      写真は Mixkit の Free License の動画から切り抜いた仮。お店の写真に替える。前の版は v3.html -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,7 +16,7 @@
 <style>
 :root{--bg:#071009;--bg2:#0d1a10;--ink:#f1f6ea;--mute:#a9bba4;--lime:#c8f56a;--line:rgba(241,246,234,.13)}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--bg);scroll-behavior:smooth}
+html{background:var(--bg)}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%}
@@ -72,10 +72,6 @@ section{padding:80px 0 0}
 .visit a.go{display:inline-block;margin-top:14px;color:var(--lime);font-weight:600}
 @media(max-width:760px){.visit{grid-template-columns:1fr}}
 footer{margin-top:80px;border-top:1px solid var(--line);padding:26px 0 calc(30px + env(safe-area-inset-bottom));color:var(--mute);font-size:13px}
-/* ふわっと出るだけ */
-.rv{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
-.rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -107,18 +103,18 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:26px 0 calc(30px
 
 <section id="shop">
   <div class="wrap">
-    <div class="sh rv"><div class="kick">In store</div><h2 class="disp">What you'll find</h2></div>
+    <div class="sh"><div class="kick">In store</div><h2 class="disp">What you'll find</h2></div>
     <div class="cards">
-      <div class="card rv"><div class="im cut"><img src="chameleon.webp" alt="Chameleon" loading="lazy"></div><div class="tx"><h3>Reptiles</h3><p>Meet them in person before you take one home.</p></div></div>
-      <div class="card rv"><div class="im"><img src="c1465.jpg" alt="Gecko on a branch" loading="lazy"></div><div class="tx"><h3>Habitats</h3><p>Tanks, heat, lighting, substrate and décor to build their home.</p></div></div>
-      <div class="card rv"><div class="im cut"><img src="leopard.webp" alt="Leopard gecko" loading="lazy"></div><div class="tx"><h3>Food &amp; supplies</h3><p>Everything for day-to-day care.</p></div></div>
+      <div class="card"><div class="im cut"><img src="chameleon.webp" alt="Chameleon" loading="lazy"></div><div class="tx"><h3>Reptiles</h3><p>Meet them in person before you take one home.</p></div></div>
+      <div class="card"><div class="im"><img src="c1465.jpg" alt="Gecko on a branch" loading="lazy"></div><div class="tx"><h3>Habitats</h3><p>Tanks, heat, lighting, substrate and décor to build their home.</p></div></div>
+      <div class="card"><div class="im cut"><img src="leopard.webp" alt="Leopard gecko" loading="lazy"></div><div class="tx"><h3>Food &amp; supplies</h3><p>Everything for day-to-day care.</p></div></div>
     </div>
   </div>
 </section>
 
 <section id="help">
   <div class="wrap">
-    <div class="help rv">
+    <div class="help">
       <div class="sh"><div class="kick">New to reptiles?</div><h2 class="disp">Just ask us</h2><p>Not sure where to start? Bring your questions to the store or send us a message.</p></div>
       <ul><li>What's a good first reptile?</li><li>How big should the tank be?</li><li>What do they eat?</li><li>How warm should it be?</li></ul>
     </div>
@@ -127,22 +123,16 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:26px 0 calc(30px
 
 <section id="visit">
   <div class="wrap">
-    <div class="sh rv"><div class="kick">Visit</div><h2 class="disp">Come say hi</h2></div>
+    <div class="sh"><div class="kick">Visit</div><h2 class="disp">Come say hi</h2></div>
     <div class="visit">
-      <div class="card rv"><small>Address</small><b>1555 Talbot Rd<br>LaSalle, ON</b><p>Just south of Windsor.</p><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=The%20Vivarium%2C%201555%20Talbot%20Rd%2C%20LaSalle%2C%20ON" target="_blank" rel="noopener">Open in Maps →</a></div>
-      <div class="card rv"><small>Hours</small><b>Message before you come</b><p>Send us a message to check today's hours and what's in stock.</p><a class="go" href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Message on Facebook →</a></div>
-      <div class="card rv"><small>Follow</small><b>New arrivals &amp; updates</b><p>See what just came in.</p><a class="go" href="http://www.instagram.com/the_vivarium" target="_blank" rel="noopener">Instagram →</a> &nbsp; <a class="go" href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Facebook →</a></div>
+      <div class="card"><small>Address</small><b>1555 Talbot Rd<br>LaSalle, ON</b><p>Just south of Windsor.</p><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=The%20Vivarium%2C%201555%20Talbot%20Rd%2C%20LaSalle%2C%20ON" target="_blank" rel="noopener">Open in Maps →</a></div>
+      <div class="card"><small>Hours</small><b>Message before you come</b><p>Send us a message to check today's hours and what's in stock.</p><a class="go" href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Message on Facebook →</a></div>
+      <div class="card"><small>Follow</small><b>New arrivals &amp; updates</b><p>See what just came in.</p><a class="go" href="http://www.instagram.com/the_vivarium" target="_blank" rel="noopener">Instagram →</a> &nbsp; <a class="go" href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Facebook →</a></div>
     </div>
   </div>
 </section>
 
 <footer><div class="wrap">Sample website made for The Vivarium by a local student. Not published. Photos are placeholders.</div></footer>
 
-<script>
-if ("IntersectionObserver" in window) {
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
-  document.querySelectorAll(".rv").forEach(el => io.observe(el));
-} else document.querySelectorAll(".rv").forEach(el => el.classList.add("in"));
-</script>
 </body>
 </html>
