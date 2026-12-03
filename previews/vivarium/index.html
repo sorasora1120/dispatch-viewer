@@ -4,272 +4,145 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#050d08">
+<meta name="theme-color" content="#071009">
 <title>The Vivarium · Sample website</title>
-<!-- 2026-11-21 The Vivarium（LaSalle の爬虫類・ペット用品のお店）用の見本 v3。お店に見せるだけで公開していない（noindex）。
-     Sora の参考動画（Websites in 2026 系）の作り：主役が切り抜きで浮く・後ろに巨大な文字・スクロールで主役が動いて場面と色が変わる・横に流れるギャラリー・ローディング。
-     アニメーションは GSAP + ScrollTrigger（js/ に同梱。GSAP は無料の Standard License）。スクロール中は transform と opacity だけ。
-     わかっていることだけ書く（住所・電話・SNS・爬虫類と用品と飼い方の相談）。営業時間・値段・扱う種類は書かない。
-     写真・動画は Mixkit の Free License（商用OK）の動画から切り抜いた仮。お店の写真に替える -->
+<!-- 2026-12-03 v4：「しつこい・情報がちゃんとわかるように・ラグく見える」→ 長いスクロール演出（ピン留め・動画・GSAP）をやめて、
+     上から「何のお店か→何があるか→行き方・連絡先」がすぐわかる普通のページに。動きはふわっと出るだけ（transform と opacity）。
+     わかっていることだけ書く（住所・SNS・爬虫類と用品）。電話番号は Sora が「違った」と言ったので載せない。営業時間はお店の返事どおり「来る前に連絡を」。
+     写真は Mixkit の Free License の動画から切り抜いた仮。お店の写真に替える。前の版は v3.html -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="crested.webp">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#050d08;--ink:#f1f6ea;--mute:#9fb39a;--lime:#c8f56a;--line:rgba(241,246,234,.14)}
+:root{--bg:#071009;--bg2:#0d1a10;--ink:#f1f6ea;--mute:#a9bba4;--lime:#c8f56a;--line:rgba(241,246,234,.13)}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--bg)}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html{background:var(--bg);scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
-.disp{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.01em;line-height:.86}
-.ser{font-family:"Instrument Serif",Georgia,serif;font-style:italic;text-transform:none;letter-spacing:0}
-.note{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:90;width:max-content;max-width:calc(100vw - 24px);background:rgba(5,13,8,.85);border:1px solid var(--line);color:var(--mute);font-size:11px;padding:7px 14px;border-radius:99px;text-align:center}
-.note b{color:var(--lime);font-weight:500}
-
-/* ローディング */
-#load{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end;padding:22px}
-#load .n{font-family:Anton,sans-serif;font-size:clamp(90px,26vw,260px);line-height:.8;color:var(--lime)}
-#load .l{height:2px;background:var(--line);margin-top:14px}#load .l i{display:block;height:100%;width:100%;background:var(--lime);transform-origin:0 50%;transform:scaleX(0)}
-#load .t{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-top:10px}
-
-nav.light .brand{color:#0a140c}
-nav{transition:color .3s;position:fixed;top:0;left:0;right:0;z-index:80;display:flex;justify-content:space-between;align-items:center;padding:16px 18px;padding-top:calc(16px + env(safe-area-inset-top));mix-blend-mode:normal}
-.brand{font-family:Anton,sans-serif;font-size:22px;letter-spacing:.02em;text-transform:uppercase}
-.brand span{color:var(--lime)}
-.menu{display:flex;gap:22px;font-size:13px;letter-spacing:.06em;color:var(--mute)}
-@media(max-width:760px){.menu{display:none}}
-.call{position:relative;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px;background:var(--lime);color:#071009;border-radius:99px;padding:10px 18px;overflow:hidden}
-.call::before{content:"";width:7px;height:7px;border-radius:50%;background:#071009;animation:blink 1.6s infinite}
-@keyframes blink{50%{opacity:.2}}
-
-/* 共通：場面（pin される） */
-.scene{position:relative;height:100svh;overflow:hidden}
-.bgc{position:absolute;inset:0}
-.word{position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;font-size:clamp(150px,34vw,560px);color:var(--ink);opacity:.95;pointer-events:none}
-.word.out{color:transparent;-webkit-text-stroke:2px rgba(241,246,234,.55)}
-.subj{position:absolute;left:50%;top:52%;translate:-50% -50%;will-change:transform;pointer-events:none;filter:drop-shadow(0 40px 50px rgba(0,0,0,.55))}
-.subj img{display:block;width:100%;height:auto}
-.float{animation:flo 5s ease-in-out infinite alternate}
-@keyframes flo{from{transform:translateY(-10px) rotate(-1deg)}to{transform:translateY(10px) rotate(1deg)}}
-.copy{position:absolute;left:18px;right:18px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
-.copy p{max-width:25em;color:var(--mute);font-size:15px}
-.copy .big{font-size:clamp(46px,7vw,80px);color:var(--ink);line-height:1}
-.kick{font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--lime)}
-.split .ch{display:inline-block;will-change:transform}
-.line{display:block;overflow:hidden}.line>span{display:block}
-
-/* 1 */
-#s1 .bgc{background:radial-gradient(ellipse 70% 60% at 50% 55%,#1c3a1f 0%,#0b1a0e 55%,var(--bg) 100%)}
-#s1 .subj{width:min(86vw,880px)}
-#s1 .subj img{-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent 99%);mask-image:linear-gradient(90deg,#000 78%,transparent 99%)}
-#s2 .subj img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18%);mask-image:linear-gradient(90deg,transparent 0,#000 18%)}
-.spores{position:absolute;inset:0;z-index:1;pointer-events:none}
-.spore{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(200,245,106,.9),rgba(200,245,106,0) 70%);pointer-events:none}
-.scroll-hint{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:10.5px;letter-spacing:.3em;color:var(--mute);z-index:5}
-.scroll-hint::after{content:"";display:block;width:1px;height:28px;margin:8px auto 0;background:linear-gradient(var(--lime),transparent);animation:drip 1.6s infinite}
-@keyframes drip{from{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}to{transform:scaleY(0);transform-origin:bottom}}
-
-/* 2 熱帯 */
-#s2 .bgc{background:radial-gradient(ellipse 80% 70% at 70% 45%,#0f5a2a 0%,#06301a 50%,#03140b 100%)}
-#s2 .subj{width:min(92vw,980px);left:62%}
-#s2 .word{color:transparent;-webkit-text-stroke:2px rgba(200,245,106,.6)}
-/* 3 砂漠 */
-#s3 .bgc{background:radial-gradient(ellipse 80% 70% at 50% 60%,#e0a04a 0%,#9a5a22 45%,#2a160a 100%)}
-#s3 .word{color:#2a160a;opacity:.9}
-#s3 .subj{width:min(70vw,640px);top:56%}
-#s3 .kick{color:#ffe3a8}#s3 .copy p{color:#f5dcc0}
-
-/* 4 横に流れる */
-#s4{background:var(--ink);color:#0a140c}
-#s4 .head{position:absolute;left:18px;top:calc(84px + env(safe-area-inset-top));z-index:3}
-#s4 .head .kick{color:#3d7a1f}
-#s4 h2{font-size:clamp(46px,9vw,120px);margin-top:6px}
-.track{position:absolute;left:0;top:50%;display:flex;gap:18px;padding:0 18px;transform:translateY(-35%);will-change:transform}
-.panel{flex:none;width:min(78vw,420px);aspect-ratio:3/4;border-radius:18px;overflow:hidden;position:relative;background:#0a140c}
-.panel img,.panel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.panel video{opacity:0;transition:opacity .8s}.panel video.on{opacity:1}
-.panel .cap{position:absolute;left:16px;right:16px;bottom:16px;color:#fff;z-index:2}
-.panel::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.65),transparent 55%)}
-.panel .cap b{display:block;font-family:Anton,sans-serif;font-size:34px;text-transform:uppercase;line-height:1}
-.panel .cap span{font-size:14px;opacity:.85}
-.panel .no{position:absolute;top:14px;left:16px;z-index:2;font-family:Anton;font-size:18px;color:var(--lime)}
-
-/* 5 レンズ */
-#s5 .bgc{background:var(--bg)}
-#s5 .ask{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:1;padding:0 18px}
-#s5 .ask h2{font-size:clamp(64px,16vw,220px)}
-#s5 .ask h2 .ser{color:var(--lime);font-size:.62em;display:block;margin-bottom:-.05em}
-.lensc{position:absolute;left:50%;top:50%;width:46vmin;height:46vmin;margin:-23vmin 0 0 -23vmin;border-radius:50%;overflow:hidden;z-index:2;will-change:transform;box-shadow:0 0 0 1px rgba(241,246,234,.35),0 0 120px rgba(200,245,106,.3)}
-.lensc video,.lensc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.qs{position:absolute;left:18px;right:18px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.qs span{background:rgba(5,13,8,.7);border:1px solid var(--line);border-radius:99px;padding:9px 15px;font-size:14px}
-
-/* 6 来店 */
-.marq{overflow:hidden;white-space:nowrap;border-block:1px solid var(--line);padding:20px 0}
-.marq div{display:inline-block;animation:mq 22s linear infinite}
-.marq span{font-family:Anton;font-size:48px;text-transform:uppercase;margin:0 22px}
-.marq span:nth-child(even){color:transparent;-webkit-text-stroke:1.5px var(--lime)}
-@keyframes mq{to{transform:translateX(-50%)}}
-.visit{padding:90px 18px 50px;max-width:1200px;margin:0 auto}
-.visit h2{font-size:clamp(60px,13vw,170px)}
-.visit h2 .ser{color:var(--lime);font-size:.6em}
-.cards{display:grid;gap:12px;margin-top:34px}
-@media(min-width:760px){.cards{grid-template-columns:repeat(3,1fr)}}
-.c{border:1px solid var(--line);border-radius:18px;padding:22px;transition:background .3s,transform .3s}
-.c:hover{background:rgba(241,246,234,.05)}
-.c b{display:block;font-family:Anton;text-transform:uppercase;font-size:28px;line-height:1.05}
-.c p{color:var(--mute);margin-top:8px;font-size:15px}
-.c a{display:inline-flex;margin-top:14px;color:var(--lime);font-weight:600}
-.bigcall{display:block;margin-top:40px;text-align:center;font-family:Anton;text-transform:uppercase;font-size:clamp(44px,10vw,130px);line-height:1;color:#071009;background:var(--lime);border-radius:24px;padding:30px 10px}
-footer{padding:30px 18px 90px;text-align:center;color:var(--mute);font-size:12.5px}
-#cur{position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--lime);z-index:95;pointer-events:none;mix-blend-mode:difference;transition:width .25s,height .25s,margin .25s;display:none}
-@media(hover:hover) and (pointer:fine){#cur{display:block}}
-#cur.big{width:54px;height:54px;margin:-27px 0 0 -27px}
-@media(prefers-reduced-motion:reduce){.float,.marq div,.call::before,.scroll-hint::after{animation:none}}
+img{display:block;max-width:100%}
+.disp{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.92;letter-spacing:.005em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:20;background:rgba(7,16,9,.92);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{font-family:Anton,sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:.02em}.brand span{color:var(--lime)}
+nav .links{display:flex;gap:22px;font-size:14px;color:var(--mute)}
+@media(max-width:700px){nav .links{display:none}}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;border-radius:999px;padding:13px 20px;border:1px solid var(--line)}
+.btn.lime{background:var(--lime);color:#0a140c;border-color:var(--lime)}
+nav .btn{padding:9px 16px;font-size:14px}
+/* hero */
+.hero{position:relative;overflow:hidden;padding:44px 0 0}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:center}
+.hero .kick{color:var(--lime);font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.hero h1{font-size:clamp(64px,13vw,132px);margin-top:12px}
+.hero p{color:var(--mute);font-size:17px;max-width:440px;margin-top:18px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.hero .pic{position:relative;aspect-ratio:1/1}
+.hero .pic::before{content:"";position:absolute;inset:8% 6%;border-radius:50%;background:radial-gradient(circle,#24411f 0%,#0f1f10 60%,transparent 72%)}
+.hero .pic img{position:relative;width:100%;height:100%;object-fit:contain}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:36px 0 0}
+.facts div{background:var(--bg2);padding:16px 18px}
+.facts small{display:block;color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.facts b{display:block;font-weight:600;margin-top:4px;font-size:15px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.hero .pic{max-width:420px;margin:0 auto;width:100%;order:-1;aspect-ratio:4/3}.facts{grid-template-columns:1fr}}
+/* sections */
+section{padding:80px 0 0}
+.sh .kick{color:var(--lime);font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.sh h2{font-size:clamp(44px,8vw,76px);margin-top:10px}
+.sh p{color:var(--mute);margin-top:12px;max-width:560px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.card .im{aspect-ratio:4/3;background:#13241a;overflow:hidden}
+.card .im img{width:100%;height:100%;object-fit:cover}
+.card .im.cut img{object-fit:contain;padding:10px}
+.card .tx{padding:16px 18px 20px}
+.card h3{font-size:19px;font-weight:700}
+.card p{color:var(--mute);font-size:15px;margin-top:6px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+.help{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:30px;margin-top:30px}
+.help ul{list-style:none;display:grid;gap:10px}
+.help li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:500}
+.help li::before{content:"? ";color:var(--lime);font-weight:700}
+@media(max-width:760px){.help{grid-template-columns:1fr;padding:22px}}
+.visit{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
+.visit .card{padding:20px}
+.visit small{color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.visit b{display:block;font-size:19px;margin-top:6px;line-height:1.35}
+.visit p{color:var(--mute);font-size:14.5px;margin-top:8px}
+.visit a.go{display:inline-block;margin-top:14px;color:var(--lime);font-weight:600}
+@media(max-width:760px){.visit{grid-template-columns:1fr}}
+footer{margin-top:80px;border-top:1px solid var(--line);padding:26px 0 calc(30px + env(safe-area-inset-bottom));color:var(--mute);font-size:13px}
+/* ふわっと出るだけ */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body>
-<div id="load"><div class="n" id="ln">0</div><div class="l"><i id="lb"></i></div><div class="t"><span>The Vivarium</span><span>LaSalle, ON</span></div></div>
-<div id="cur"></div>
-<div class="note"><b>Sample for The Vivarium</b> · not public · photos are placeholders</div>
-<nav>
+<nav><div class="wrap">
   <a class="brand" href="#">The <span>Vivarium</span></a>
-  <div class="menu"><a href="#s2">Reptiles</a><a href="#s4">Habitats</a><a href="#s5">Ask us</a><a href="#visit">Visit</a></div>
-  <a class="call" href="tel:+15199679118">Call us</a>
-</nav>
+  <div class="links"><a href="#shop">In store</a><a href="#help">Advice</a><a href="#visit">Visit</a></div>
+  <a class="btn lime" href="#visit">Visit us</a>
+</div></nav>
 
-<section class="scene" id="s1">
-  <div class="bgc"></div>
-  <div class="word disp" id="w1">Vivarium</div>
-  <div class="spores" id="spores"></div>
-  <div class="subj" id="g1"><div class="float"><img src="crested.webp" alt="Crested gecko"></div></div>
-  <div class="copy">
-    <div><div class="kick">Reptiles &amp; supplies · LaSalle</div><div class="big disp split" id="h1">Life under <span class="ser">glass.</span></div></div>
-    <p class="fade1">Reptiles, everything for their home, and real advice from people who keep them. On Talbot Road.</p>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="kick">Reptile shop · LaSalle, ON</div>
+      <h1 class="disp">The<br>Vivarium</h1>
+      <p>Reptiles and everything they need, from tanks and lighting to food and décor. Come in, meet them, and ask us anything.</p>
+      <div class="cta">
+        <a class="btn lime" href="https://www.google.com/maps/search/?api=1&amp;query=The%20Vivarium%2C%201555%20Talbot%20Rd%2C%20LaSalle%2C%20ON" target="_blank" rel="noopener">Get directions →</a>
+        <a class="btn" href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Message us</a>
+      </div>
+    </div>
+    <div class="pic"><img src="crested.webp" alt="Crested gecko" width="900" height="900"></div>
   </div>
-  <div class="scroll-hint">SCROLL</div>
-</section>
+  <div class="wrap"><div class="facts">
+    <div><small>Where</small><b>1555 Talbot Rd, LaSalle</b></div>
+    <div><small>What</small><b>Reptiles · habitats · supplies</b></div>
+    <div><small>Before you come</small><b>Message us to check hours</b></div>
+  </div></div>
+</header>
 
-<section class="scene" id="s2">
-  <div class="bgc"></div>
-  <div class="word disp" id="w2">Tropical</div>
-  <div class="subj" id="g2"><div class="float"><img src="chameleon.webp" alt="Chameleon"></div></div>
-  <div class="copy"><div><div class="kick">01 · Meet them</div><div class="big disp">See them <span class="ser">up close.</span></div></div><p>Come in and meet every reptile in person before you take one home.</p></div>
-</section>
-
-<section class="scene" id="s3">
-  <div class="bgc"></div>
-  <div class="word disp" id="w3">Desert</div>
-  <div class="subj" id="g3"><div class="float"><img src="leopard.webp" alt="Leopard gecko"></div></div>
-  <div class="copy"><div><div class="kick">02 · Build their home</div><div class="big disp">Heat, light, <span class="ser">sand.</span></div></div><p>Tanks, lights, heat, food and décor. Everything their world needs.</p></div>
-</section>
-
-<section class="scene" id="s4">
-  <div class="head"><div class="kick">03 · Habitats</div><h2 class="disp">Which world<br>will you <span class="ser">build?</span></h2></div>
-  <div class="track" id="track">
-    <div class="panel"><span class="no">01</span><img src="c1469.jpg" alt=""><video muted loop playsinline preload="none" data-src="c1469.mp4"></video><div class="cap"><b>Desert</b><span>Warm, dry, bright. Sand, rocks, a basking spot.</span></div></div>
-    <div class="panel"><span class="no">02</span><img src="c1489.jpg" alt=""><video muted loop playsinline preload="none" data-src="c1489.mp4"></video><div class="cap"><b>Tropical</b><span>Humid and green. Plants, mist, places to climb.</span></div></div>
-    <div class="panel"><span class="no">03</span><img src="c1465.jpg" alt=""><video muted loop playsinline preload="none" data-src="c1465.mp4"></video><div class="cap"><b>Woodland</b><span>Branches, bark and cover. Calm and natural.</span></div></div>
-    <div class="panel"><span class="no">04</span><img src="c1471.jpg" alt=""><video muted loop playsinline preload="none" data-src="c1471.mp4"></video><div class="cap"><b>Not sure?</b><span>Come in and we'll help you choose.</span></div></div>
+<section id="shop">
+  <div class="wrap">
+    <div class="sh rv"><div class="kick">In store</div><h2 class="disp">What you'll find</h2></div>
+    <div class="cards">
+      <div class="card rv"><div class="im cut"><img src="chameleon.webp" alt="Chameleon" loading="lazy"></div><div class="tx"><h3>Reptiles</h3><p>Meet them in person before you take one home.</p></div></div>
+      <div class="card rv"><div class="im"><img src="c1465.jpg" alt="Gecko on a branch" loading="lazy"></div><div class="tx"><h3>Habitats</h3><p>Tanks, heat, lighting, substrate and décor to build their home.</p></div></div>
+      <div class="card rv"><div class="im cut"><img src="leopard.webp" alt="Leopard gecko" loading="lazy"></div><div class="tx"><h3>Food &amp; supplies</h3><p>Everything for day-to-day care.</p></div></div>
+    </div>
   </div>
 </section>
 
-<section class="scene" id="s5">
-  <div class="bgc"></div>
-  <div class="ask"><h2 class="disp"><span class="ser">new to</span>Reptiles?</h2></div>
-  <div class="lensc" id="lens"><img src="eye.jpg" alt=""><video id="eyeV" muted playsinline preload="auto" src="eye-scrub.mp4"></video></div>
-  <div class="qs" id="qs"><span>What's a good first reptile?</span><span>How big a tank?</span><span>What do they eat?</span><span>How warm should it be?</span></div>
-</section>
-
-<div class="marq" aria-hidden="true"><div><span>Reptiles</span><span>Habitats</span><span>Supplies</span><span>Advice</span><span>LaSalle</span><span>Reptiles</span><span>Habitats</span><span>Supplies</span><span>Advice</span><span>LaSalle</span></div></div>
-
-<section class="visit" id="visit">
-  <div class="kick">04 · Visit</div>
-  <h2 class="disp">Come say <span class="ser">hi.</span></h2>
-  <div class="cards">
-    <div class="c"><b>1555 Talbot Rd<br>LaSalle, ON</b><p>Just south of Windsor.</p><a href="https://www.google.com/maps/search/?api=1&amp;query=The%20Vivarium%2C%201555%20Talbot%20Rd%2C%20LaSalle%2C%20ON" target="_blank" rel="noopener">Open in Maps →</a></div>
-    <div class="c"><b>(519)<br>967-9118</b><p>Call for today's hours, or to check what's in stock before you drive over.</p><a href="tel:+15199679118">Call now →</a></div>
-    <div class="c"><b>Follow<br>along</b><p>New arrivals and store updates.</p><a href="http://www.instagram.com/the_vivarium" target="_blank" rel="noopener">Instagram →</a> &nbsp; <a href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Facebook →</a></div>
+<section id="help">
+  <div class="wrap">
+    <div class="help rv">
+      <div class="sh"><div class="kick">New to reptiles?</div><h2 class="disp">Just ask us</h2><p>Not sure where to start? Bring your questions to the store or send us a message.</p></div>
+      <ul><li>What's a good first reptile?</li><li>How big should the tank be?</li><li>What do they eat?</li><li>How warm should it be?</li></ul>
+    </div>
   </div>
-  <a class="bigcall" href="tel:+15199679118">Call the store</a>
 </section>
-<footer>Sample website made for The Vivarium by a local student. Not published.</footer>
 
-<script src="js/gsap.min.js"></script>
-<script src="js/ScrollTrigger.min.js"></script>
+<section id="visit">
+  <div class="wrap">
+    <div class="sh rv"><div class="kick">Visit</div><h2 class="disp">Come say hi</h2></div>
+    <div class="visit">
+      <div class="card rv"><small>Address</small><b>1555 Talbot Rd<br>LaSalle, ON</b><p>Just south of Windsor.</p><a class="go" href="https://www.google.com/maps/search/?api=1&amp;query=The%20Vivarium%2C%201555%20Talbot%20Rd%2C%20LaSalle%2C%20ON" target="_blank" rel="noopener">Open in Maps →</a></div>
+      <div class="card rv"><small>Hours</small><b>Message before you come</b><p>Send us a message to check today's hours and what's in stock.</p><a class="go" href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Message on Facebook →</a></div>
+      <div class="card rv"><small>Follow</small><b>New arrivals &amp; updates</b><p>See what just came in.</p><a class="go" href="http://www.instagram.com/the_vivarium" target="_blank" rel="noopener">Instagram →</a> &nbsp; <a class="go" href="https://www.facebook.com/87475588266" target="_blank" rel="noopener">Facebook →</a></div>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">Sample website made for The Vivarium by a local student. Not published. Photos are placeholders.</div></footer>
+
 <script>
-(function(){
-var $=function(s){return document.querySelector(s)}, reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-var load=$("#load");
-// 光の粒
-var sp=$("#spores"); for(var i=0;i<18;i++){ var e=document.createElement("i"); e.className="spore"; var s=6+i%5*6; e.style.cssText="left:"+(i*41%100)+"%;top:"+(10+i*29%80)+"%;width:"+s+"px;height:"+s+"px;opacity:"+(.25+i%3*.2); e.dataset.d=(i%4+1); sp.appendChild(e); }
-// 動画：画面に入ったら再生
-function play(v){ if(reduce) return; if(!v.getAttribute("src")&&v.dataset.src) v.src=v.dataset.src; v.addEventListener("playing",function(){v.classList.add("on")},{once:true}); var p=v.play(); if(p&&p.catch)p.catch(function(){}); }
-if("IntersectionObserver" in window){ var io=new IntersectionObserver(function(es){es.forEach(function(e){ if(e.isIntersecting) play(e.target); else if(e.target.getAttribute("src")) e.target.pause(); })},{rootMargin:"300px"}); document.querySelectorAll("video[data-src]").forEach(function(v){io.observe(v)}); }
-// 文字を1文字ずつ
-function split(el){ var out=""; el.childNodes.forEach(function(n){ if(n.nodeType===3){ out+=n.textContent.split("").map(function(c){return c===" "?" ":'<span class="ch">'+c+'</span>'}).join(""); } else { out+='<span class="ch">'+n.outerHTML+'</span>'; } }); el.innerHTML=out; return el.querySelectorAll(".ch"); }
-
-if(!window.gsap||!window.ScrollTrigger||reduce){ load.remove(); return; }
-gsap.registerPlugin(ScrollTrigger);
-var chars=split($("#h1"));
-
-// ローディング → 開く
-var o={v:0}, tl=gsap.timeline();
-tl.to(o,{v:100,duration:1.4,ease:"power2.inOut",onUpdate:function(){ $("#ln").textContent=Math.round(o.v); $("#lb").style.transform="scaleX("+o.v/100+")"; }})
-  .to(load,{yPercent:-100,duration:.9,ease:"power4.inOut"})
-  .from("#w1",{scale:1.6,opacity:0,duration:1.4,ease:"power3.out"},"-=.5")
-  .from("#g1",{y:260,scale:.6,rotate:-8,opacity:0,duration:1.5,ease:"expo.out"},"<.15")
-  .from(chars,{yPercent:110,opacity:0,stagger:.03,duration:.8,ease:"power3.out"},"<.4")
-  .from(".fade1,#s1 .kick,.scroll-hint",{opacity:0,y:20,duration:.8,stagger:.1},"<.3")
-  .add(function(){ load.remove(); });
-
-// マウスで主役が少し動く（PC）
-var cur=$("#cur");
-addEventListener("pointermove",function(e){ gsap.to(cur,{x:e.clientX,y:e.clientY,duration:.15});
-  var dx=e.clientX/innerWidth-.5, dy=e.clientY/innerHeight-.5;
-  gsap.to("#g1 img",{x:dx*30,y:dy*20,rotateY:dx*10,duration:.8}); gsap.to("#w1",{x:-dx*40,duration:1}); });
-document.querySelectorAll("a,button").forEach(function(a){ a.addEventListener("pointerenter",function(){cur.classList.add("big")}); a.addEventListener("pointerleave",function(){cur.classList.remove("big")}); });
-
-// 1：主役が大きくなって、文字が左右に割れる
-gsap.timeline({scrollTrigger:{trigger:"#s1",start:"top top",end:"+=120%",scrub:.6,pin:true}})
-  .to("#g1",{scale:1.9,yPercent:-10,rotate:6,ease:"none"},0)
-  .to("#w1",{xPercent:-80,opacity:.15,ease:"none"},0)
-  .to("#s1 .copy,.scroll-hint",{opacity:0,y:-40,ease:"none"},0)
-  .to("#spores .spore",{y:function(i,el){return -200*el.dataset.d},ease:"none"},0);
-
-// 2：カメレオンが右から入ってくる・文字が流れる
-gsap.timeline({scrollTrigger:{trigger:"#s2",start:"top top",end:"+=140%",scrub:.6,pin:true}})
-  .fromTo("#g2",{xPercent:30,rotate:8,scale:.8},{xPercent:-75,rotate:-4,scale:1.15,ease:"none"},0)
-  .fromTo("#w2",{xPercent:-20},{xPercent:-80,ease:"none"},0)
-  .from("#s2 .copy",{opacity:0,y:60,duration:.25},0.05);
-
-// 3：ヒョウモントカゲモドキが下から上がってくる
-gsap.timeline({scrollTrigger:{trigger:"#s3",start:"top top",end:"+=130%",scrub:.6,pin:true}})
-  .fromTo("#g3",{yPercent:60,scale:.6},{yPercent:-62,scale:1.25,ease:"none"},0)
-  .fromTo("#w3",{scale:.7,letterSpacing:"0em"},{scale:1.15,ease:"none"},0)
-  .from("#s3 .copy",{opacity:0,y:60,duration:.25},0.05);
-
-// 4：横に流れる
-var track=$("#track");
-gsap.to(track,{x:function(){return -(track.scrollWidth-innerWidth+18)},ease:"none",scrollTrigger:{trigger:"#s4",start:"top top",end:function(){return "+="+(track.scrollWidth)},scrub:.6,pin:true,invalidateOnRefresh:true}});
-gsap.utils.toArray(".panel").forEach(function(p,i){ gsap.from(p,{rotate:i%2?4:-4,y:40,scrollTrigger:{trigger:"#s4",start:"top bottom",end:"top top",scrub:true}}); });
-
-ScrollTrigger.create({trigger:"#s4",start:"top 60px",end:"bottom 60px",toggleClass:{targets:"nav",className:"light"}});
-// 5：レンズが広がって、目が動く
-var ev=$("#eyeV"), want=0, seeking=false;
-ev.addEventListener("seeked",function(){ seeking=false; if(Math.abs(ev.currentTime-want)>.05){ seeking=true; ev.currentTime=want; } });
-var unlocked=false; addEventListener("touchstart",function(){ if(unlocked) return; unlocked=true; var p=ev.play(); if(p&&p.then) p.then(function(){ev.pause()}).catch(function(){}); },{passive:true,once:true});
-gsap.timeline({scrollTrigger:{trigger:"#s5",start:"top top",end:"+=160%",scrub:.5,pin:true,onUpdate:function(st){ if(ev.duration){ want=st.progress*(ev.duration-.05); if(!seeking){ seeking=true; ev.currentTime=want; } } }}})
-  .fromTo("#lens",{scale:.2},{scale:3.2,ease:"power1.in"},0)
-  .to("#s5 .ask",{scale:.8,opacity:0,ease:"none"},0.35)
-  .from("#qs span",{opacity:0,y:30,stagger:.05,duration:.15},0.6);
-
-// 来店：下から出てくる
-gsap.utils.toArray(".visit .c,.visit h2,.bigcall").forEach(function(el){ gsap.from(el,{y:60,opacity:0,duration:1,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 88%"}}); });
-// メニューのリンクで滑らかに
-document.querySelectorAll('a[href^="#"]').forEach(function(a){ a.addEventListener("click",function(e){ var t=document.querySelector(a.getAttribute("href")); if(t&&a.getAttribute("href").length>1){ e.preventDefault(); scrollTo({top:t.offsetTop,behavior:"smooth"}); } }); });
-addEventListener("load",function(){ ScrollTrigger.refresh(); });
-})();
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".rv").forEach(el => io.observe(el));
+} else document.querySelectorAll(".rv").forEach(el => el.classList.add("in"));
 </script>
 </body>
 </html>
