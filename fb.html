@@ -36,7 +36,8 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
 .st.due{background:#fff0d6;color:#9a5b00}
 .st.rep{background:#dff3e6;color:var(--ok)}
 .todo{margin-top:10px;font-size:14px}
-.msg{white-space:pre-wrap;background:#f3f5f9;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px}
+.msg{white-space:pre-wrap;background:#f3f5f9;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px;cursor:pointer;-webkit-user-select:all;user-select:all;border:1px dashed #b9c6e0}
+.msg .cphint{display:block;margin-top:6px;font-size:11.5px;color:var(--acc);-webkit-user-select:none;user-select:none}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .btns a,.btns button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 11px;color:var(--ink);text-decoration:none}
 .btns .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
@@ -64,7 +65,7 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
     <div class="row"><input id="me" placeholder="名前（英語で。例：Sora）"><input id="school" placeholder="学校（なくてもOK）"></div>
     <p class="mute" style="margin-top:6px">この端末にだけ保存。</p>
     <div class="chips" id="towns"></div>
-    <p><b>流れ</b>（お店ごとに自動で進む）：① フォロー＋いいね → ② 投稿にひとことコメント → ③ あいさつのDM（お願いはしない）→ ④ お客さんとしてお店に行く。そのあとは、返事や話した内容をここ（Claude）に貼れば、次に何を送るか一緒に考える。</p>
+    <p><b>流れ</b>（お店ごとに自動で進む）：① フォロー＋いいね → ② 投稿にひとことコメント → ③ あいさつのDM（お願いはしない）→ ④ 新しい投稿にコメント → ⑤ 近況のDM。お店に行かなくても大丈夫。返事が来たら、ここ（Claude）に貼れば次を一緒に考える。「もうやってある → 次へ」で、もうフォローしてるお店は飛ばせる。</p>
     <p class="mute">ボタンを押すと、文がコピーされて Facebook が開く。お店に合わせて1語でも変えてから送ると返事が来やすい。送るのは自分で。毎日5店を自動で選ぶ。もっとやりたい日は一番下の「＋ 新しいお店を5店ふやす」。</p>
     <div class="btns"><button id="copy">📋 Claude 用にコピー</button><button id="reset">今日のお店を選び直す</button></div>
   </details>
@@ -103,11 +104,15 @@ const COMMENT = {
 };
 const HELLO = s => `Hi! ${who()} I just found your page and I really like ${s.n}. I'll definitely stop by sometime! 😊`;
 // やること（btn を押すと完了して次へ。wait 日後にまた出てくる）
+// 2026-12-03「あんまりお店に行かなくても DM で仲良くなりたい」→ お店に行く段階をやめて、投稿へのいいね・コメントと短い近況DMで続ける
+const NEWPOST = s => ({ "飲食": "Looks amazing as always! 😋", "美容": "So pretty, love this one! 😍" }[s.g] || "Love this! 👏");
+const CATCHUP = s => `Hi! Hope everything's going well at ${s.n} 😊 Your recent posts look great!`;
 const STEPS = [
   { t: "① フォロー＋いいね", todo: "お店のページを開いて、フォローして、最近の投稿に「いいね」。", btn: "Facebook を開く", wait: 2 },
-  { t: "② ひとことコメント", todo: "最近の写真にコメント（コピー済み。写真に合わせて変えてOK）。", msg: s => COMMENT[s.g] || COMMENT["お店"], btn: "コピーして Facebook を開く", wait: 5 },
-  { t: "③ あいさつのDM", todo: "メッセージであいさつ（コピー済み）。お願いや質問はまだしない。", msg: HELLO, btn: "コピーして Messenger を開く", dm: true, wait: 10 },
-  { t: "④ お客さんとして行く", todo: "時間がある時にお店に行って、何か買って「Facebook でメッセージした日本の学生です」とあいさつ。行ったら押す。", btn: "行った！", go: false, wait: 0 }
+  { t: "② ひとことコメント", todo: "最近の写真にコメント。写真に合わせて変えてOK。", msg: s => COMMENT[s.g] || COMMENT["お店"], btn: "コピーして Facebook を開く", wait: 5 },
+  { t: "③ あいさつのDM", todo: "メッセージであいさつ。お願いや質問はまだしない。", msg: HELLO, btn: "コピーして Messenger を開く", dm: true, wait: 14 },
+  { t: "④ 新しい投稿にコメント", todo: "最近の投稿に「いいね」とひとことコメント。", msg: NEWPOST, btn: "コピーして Facebook を開く", wait: 14 },
+  { t: "⑤ 近況のDM", todo: "軽く近況のメッセージ。返事が来たら、ここ（Claude）に貼って次を一緒に考える。", msg: CATCHUP, btn: "コピーして Messenger を開く", dm: true, wait: 0 }
 ];
 const due = x => x && !x.stop && x.step < STEPS.length && (x.next || "") <= today();
 let town = (me.fbTown || "すべて");
@@ -128,7 +133,7 @@ const META = k => !k.startsWith("__");
 const entries = () => Object.entries(st).filter(([k]) => META(k));
 function statusLine(x) {
   if (x.stop) return "やめた";
-  if (x.step >= STEPS.length) return "✓ お店に行った";
+  if (x.step >= STEPS.length) return "✓ ひととおり終わり（ここから先は Claude と）";
   const done = x.step ? STEPS[x.step - 1].t + " 済み" : "まだ何もしていない";
   return `${done} · 次は ${STEPS[x.step].t}${(x.next || "") > today() ? "（" + x.next.slice(5).replace("-", "/") + "〜）" : "（今日）"}`;
 }
@@ -140,8 +145,8 @@ function card(s, mode) {
   if (mode === "today") {
     const S = STEPS[x.step], m = S.msg ? S.msg(s) : "";
     return `<div class="shop" data-k="${esc(k)}">${head}
-      <span class="st due">${S.t}</span><div class="todo">${esc(S.todo)}</div>${m ? `<div class="msg">${esc(m)}</div>` : ""}
-      <div class="btns"><button class="pri" data-a="go">${S.btn}</button><button data-a="skip" style="margin-left:auto">このお店はやめる</button></div></div>`;
+      <span class="st due">${S.t}</span><div class="todo">${esc(S.todo)}</div>${m ? `<div class="msg" data-a="cp">${esc(m)}<span class="cphint">タップでコピー</span></div>` : ""}
+      <div class="btns"><button class="pri" data-a="go">${S.btn}</button>${m ? `<button data-a="cp">📋 コピーだけ</button>` : ""}<button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
   }
   const can = !x.stop && x.step < STEPS.length;
   return `<div class="shop" data-k="${esc(k)}">${head}<span class="st${x.rep ? " rep" : ""}">${esc(statusLine(x))}${x.rep ? " · 💬返事あり" : ""}</span>
@@ -154,7 +159,7 @@ function draw() {
   const L = list(), all = entries().map(([, v]) => v);
   const rank = x => (x.stop ? -10 : 0) + (x.rep ? 100 : 0) + (x.step || 0) * 10;
   const going = SHOPS.filter(s => st[keyOf(s)]).sort((a, b) => rank(st[keyOf(b)]) - rank(st[keyOf(a)]));  // 返事あり・進んだお店が上
-  $("stats").innerHTML = `<span>今日やること ${L.length}</span><span>始めたお店 ${all.length}</span><span>返事あり ${all.filter(x => x.rep).length}</span><span>お店に行った ${all.filter(x => x.step >= STEPS.length).length}</span>`;
+  $("stats").innerHTML = `<span>今日やること ${L.length}</span><span>始めたお店 ${all.length}</span><span>返事あり ${all.filter(x => x.rep).length}</span><span>あいさつDM済み ${all.filter(x => x.step >= 3).length}</span>`;
   $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"]]
     .map(([v, l]) => `<button class="chip${v === tab ? " on" : ""}" data-tab="${v}">${l}</button>`).join("");
   let html = "";
@@ -184,8 +189,10 @@ function advance(k, s) {
 $("list").addEventListener("click", e => {
   if (e.target.id === "add5") { const n = addNew(5); toast(n ? n + "店ふやした" : "もうお店がない（町の設定を変えてみて）"); draw(); return; }
   if (e.target.id === "moreAll") { shown += 40; draw(); return; }
-  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const b = e.target.closest("[data-a]"); if (!b) return;
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
+  if (a === "cp") { const S = STEPS[st[k].step], t = S.msg(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
+  if (a === "done") { const x = st[k], S = STEPS[x.step]; x.log = (x.log || []).concat(today() + " " + S.t + "（済み）"); x.step++; x.next = today(); save(); toast("OK、次へ"); draw(); return; }  /* もうやってあるなら、次の段階もすぐ出す */
   if (a === "start") { st[k] = { step: 0, next: today(), start: today() }; save(); tab = "today"; toast("今日やることに入れた"); draw(); return; }
   const x = st[k];
   if (a === "skip") x.stop = today();
