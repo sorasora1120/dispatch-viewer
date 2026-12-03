@@ -56,6 +56,8 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
   <div class="stats" id="stats"></div>
 </header>
 <main>
+  <div class="chips" id="tabs"></div>
+  <div class="row" id="qrow"><input id="q" placeholder="お店の名前・通りで検索"></div>
   <div id="list"></div>
   <details class="card steps" style="margin-top:14px">
     <summary>⚙️ 設定・進め方</summary>
@@ -74,6 +76,15 @@ const SHOPS = /*DATA*/[{"n":"Ikram Kebab Turkish & Mediterranean Cuisine","g":"�
 // 「長期的に仲良くなってから」→ 最初はお願い・質問・売り込みをしない
 const KEY = "fb-nurture-v2", MEKEY = "local-sheet-contact", DAY = 5;
 let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+// 前の版（fb-nurture-v1）で始めたお店を引き継ぐ（2026-12-03「この前送ったやつが消えてる」）。v1 の ③DM より後は「④お店に行く」へ
+try {
+  const v1 = JSON.parse(localStorage.getItem("fb-nurture-v1") || "null");
+  if (v1 && !st.__v1) {
+    for (const k in v1) { if (st[k]) continue; const o = v1[k];
+      st[k] = { step: Math.min(o.step || 0, 3), next: o.next || "", start: o.start || "", rep: o.rep, note: [o.note, o.prob].filter(Boolean).join(" / "), log: o.log || [], stop: o.stop }; }
+    st.__v1 = 1; localStorage.setItem(KEY, JSON.stringify(st));
+  }
+} catch (e) {}
 let me = {}; try { me = JSON.parse(localStorage.getItem(MEKEY) || "{}"); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 const saveMe = () => { try { localStorage.setItem(MEKEY, JSON.stringify(me)); } catch (e) {} };
@@ -112,39 +123,91 @@ function addNew(n) {
   save(); return pick.length;
 }
 function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => st[keyOf(b)].step - st[keyOf(a)].step); }
-function draw() {
-  const L = list(), all = Object.entries(st).filter(([k]) => k !== "__day").map(([, v]) => v);
-  $("stats").innerHTML = `<span>今日やること ${L.length}</span><span>仲良くなり中 ${all.filter(x => !x.stop).length}</span><span>お店に行った ${all.filter(x => x.step >= 4).length}</span>`;
-  $("list").innerHTML = L.map(s => {
-    const x = st[keyOf(s)], S = STEPS[x.step], m = S.msg ? S.msg(s) : "";
-    return `<div class="shop" data-k="${esc(keyOf(s))}"><h3>${esc(s.n)}</h3><div class="meta">${esc(s.c)} · ${esc(s.a)}, ${esc(s.t)}</div>
+let tab = "today";
+const META = k => !k.startsWith("__");
+const entries = () => Object.entries(st).filter(([k]) => META(k));
+function statusLine(x) {
+  if (x.stop) return "やめた";
+  if (x.step >= STEPS.length) return "✓ お店に行った";
+  const done = x.step ? STEPS[x.step - 1].t + " 済み" : "まだ何もしていない";
+  return `${done} · 次は ${STEPS[x.step].t}${(x.next || "") > today() ? "（" + x.next.slice(5).replace("-", "/") + "〜）" : "（今日）"}`;
+}
+function card(s, mode) {
+  const k = keyOf(s), x = st[k];
+  const head = `<h3>${esc(s.n)}</h3><div class="meta">${esc(s.c)} · ${esc(s.a)}, ${esc(s.t)}</div>`;
+  const fbBtn = `<a href="${esc(s.fb)}" target="_blank" rel="noopener">Facebook</a>`;
+  if (!x) return `<div class="shop" data-k="${esc(k)}">${head}<div class="btns">${fbBtn}<button class="pri" data-a="start">このお店を始める</button></div></div>`;
+  if (mode === "today") {
+    const S = STEPS[x.step], m = S.msg ? S.msg(s) : "";
+    return `<div class="shop" data-k="${esc(k)}">${head}
       <span class="st due">${S.t}</span><div class="todo">${esc(S.todo)}</div>${m ? `<div class="msg">${esc(m)}</div>` : ""}
       <div class="btns"><button class="pri" data-a="go">${S.btn}</button><button data-a="skip" style="margin-left:auto">このお店はやめる</button></div></div>`;
-  }).join("") + (L.length ? "" : `<div class="card" style="text-align:center">今日はおわり 🎉<br><span class="mute">明日また開いてね。返事が来たら、ここ（Claude）に貼ってくれれば次の文を考えるよ。</span></div>`)
-    + `<button class="more" id="add5">＋ 新しいお店を5店ふやす</button>`;
+  }
+  const can = !x.stop && x.step < STEPS.length;
+  return `<div class="shop" data-k="${esc(k)}">${head}<span class="st${x.rep ? " rep" : ""}">${esc(statusLine(x))}${x.rep ? " · 💬返事あり" : ""}</span>
+    <div class="btns">${fbBtn}${s.mid ? `<a href="https://m.me/${esc(s.mid)}" target="_blank" rel="noopener">Messenger</a>` : ""}
+      ${can ? `<button data-a="now">次を今やる</button>` : ""}${x.rep ? "" : `<button data-a="rep">💬 返事きた</button>`}
+      ${x.stop ? `<button data-a="resume">再開</button>` : ""}</div>
+    <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea></div>`;
+}
+function draw() {
+  const L = list(), all = entries().map(([, v]) => v);
+  const rank = x => (x.stop ? -10 : 0) + (x.rep ? 100 : 0) + (x.step || 0) * 10;
+  const going = SHOPS.filter(s => st[keyOf(s)]).sort((a, b) => rank(st[keyOf(b)]) - rank(st[keyOf(a)]));  // 返事あり・進んだお店が上
+  $("stats").innerHTML = `<span>今日やること ${L.length}</span><span>始めたお店 ${all.length}</span><span>返事あり ${all.filter(x => x.rep).length}</span><span>お店に行った ${all.filter(x => x.step >= STEPS.length).length}</span>`;
+  $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"]]
+    .map(([v, l]) => `<button class="chip${v === tab ? " on" : ""}" data-tab="${v}">${l}</button>`).join("");
+  let html = "";
+  if (tab === "today") {
+    html = L.map(s => card(s, "today")).join("") + (L.length ? "" : `<div class="card" style="text-align:center">今日はおわり 🎉<br><span class="mute">返事が来たら、ここ（Claude）に貼ってくれれば次の文を考えるよ。</span></div>`)
+      + `<button class="more" id="add5">＋ 新しいお店を5店ふやす</button>`;
+  } else if (tab === "going") {
+    html = going.map(s => card(s, "going")).join("") || `<div class="card mute" style="text-align:center">まだ始めたお店はありません</div>`;
+  } else {
+    const ql = ($("q").value || "").toLowerCase();
+    const A = SHOPS.filter(s => (town === "すべて" || s.t === town) && (!ql || (s.n + " " + s.a + " " + s.c).toLowerCase().includes(ql)));
+    html = A.slice(0, shown).map(s => card(s, "all")).join("") + (A.length > shown ? `<button class="more" id="moreAll">もっと見る（あと ${A.length - shown}）</button>` : "");
+  }
+  $("list").innerHTML = html;
+  $("qrow").style.display = tab === "all" ? "flex" : "none";
   const TOWNS = ["すべて", ...new Set(SHOPS.map(s => s.t))];
   $("towns").innerHTML = TOWNS.map(t => `<button class="chip${t === town ? " on" : ""}" data-t="${esc(t)}">${t === "すべて" ? "すべての町" : esc(t)}</button>`).join("");
 }
-$("list").addEventListener("click", e => {
-  const b = e.target.closest("button[data-a]"); if (!b) return;
-  const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), x = st[k], S = STEPS[x.step];
-  if (b.dataset.a === "skip") { x.stop = today(); save(); draw(); return; }
+let shown = 40;
+function advance(k, s) {
+  const x = st[k], S = STEPS[x.step];
   if (S.msg) { try { navigator.clipboard.writeText(S.msg(s)); } catch (err) {} }
   if (S.go !== false) window.open(S.dm && s.mid ? "https://m.me/" + s.mid : s.fb, "_blank");
   x.log = (x.log || []).concat(today() + " " + S.t); x.step++; x.next = addDays(S.wait); save();
-  toast(S.msg ? "文をコピーした。貼って送ってね" : "OK！"); setTimeout(draw, 300);
+  toast(S.msg ? "文をコピーした。貼って送ってね" : "OK！");
+}
+$("list").addEventListener("click", e => {
+  if (e.target.id === "add5") { const n = addNew(5); toast(n ? n + "店ふやした" : "もうお店がない（町の設定を変えてみて）"); draw(); return; }
+  if (e.target.id === "moreAll") { shown += 40; draw(); return; }
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
+  if (a === "start") { st[k] = { step: 0, next: today(), start: today() }; save(); tab = "today"; toast("今日やることに入れた"); draw(); return; }
+  const x = st[k];
+  if (a === "skip") x.stop = today();
+  else if (a === "resume") { delete x.stop; x.next = today(); }
+  else if (a === "rep") { x.rep = today(); x.log = (x.log || []).concat(today() + " 返事きた"); toast("やった！返事をここ（Claude）に貼ってね"); }
+  else if (a === "go" || a === "now") { advance(k, s); setTimeout(draw, 300); return; }
+  save(); draw();
 });
-$("list").addEventListener("click", e => { if (e.target.id !== "add5") return; const n = addNew(5); toast(n ? n + "店ふやした" : "もうお店がない（町の設定を変えてみて）"); draw(); });
+$("list").addEventListener("input", e => { const t = e.target.closest("[data-f]"); if (!t) return; const k = t.closest(".shop").dataset.k; if (st[k]) { st[k][t.dataset.f] = t.value; save(); } });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; shown = 40; draw(); });
 $("towns").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; town = b.dataset.t; me.fbTown = town; saveMe(); draw(); });
 $("me").value = me.name || ""; $("school").value = me.school || "";
 $("me").addEventListener("input", () => { me.name = $("me").value.trim(); saveMe(); draw(); });
 $("school").addEventListener("input", () => { me.school = $("school").value.trim(); saveMe(); draw(); });
-$("reset").onclick = () => { Object.keys(st).forEach(k => { if (k !== "__day" && st[k].start === today() && st[k].step === 0) delete st[k]; }); delete st.__day; pickToday(); draw(); toast("選び直した"); };
+$("reset").onclick = () => { Object.keys(st).forEach(k => { if (META(k) && st[k].start === today() && st[k].step === 0) delete st[k]; }); delete st.__day; $("q").addEventListener("input", () => { shown = 40; draw(); });
+pickToday(); draw(); toast("選び直した"); };
 $("copy").onclick = () => {
   const lines = SHOPS.filter(s => st[keyOf(s)]).map(s => { const x = st[keyOf(s)]; return `- ${s.n}（${s.t}）：${x.stop ? "やめた" : x.step >= STEPS.length ? "お店に行った" : STEPS[x.step].t + "まで"}`; });
   const t = `Facebook の進み具合（${today()}）\n` + lines.join("\n");
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした"), () => prompt("コピーしてね", t));
 };
+$("q").addEventListener("input", () => { shown = 40; draw(); });
 pickToday(); draw();
 </script>
 </body>
