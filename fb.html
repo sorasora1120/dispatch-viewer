@@ -105,7 +105,10 @@ const COMMENT = {
   "飲食": "This looks so good! 😋", "美容": "Love this, beautiful work! 😍", "お店": "Such a nice find! 😍",
   "サービス": "Great work! 👏", "教室・ジム": "Love the energy here! 💪", "車": "Looks brand new, nice work! 👏"
 };
-const HELLO = s => `Hi! ${who()} I just found your page and I really like ${s.n}. I'll definitely stop by sometime! 😊`;
+// 2026-12-04「この挨拶で返事くるの？」→ あいさつだけだと「welcome」で終わるので、答えやすい質問を1つ入れる（売り込みはしない）
+const HELLO = s => `Hi! ${who()} I just found ${s.n} and it looks great 😊 How long have you been open?`;
+// 返事が来たあとの2つ目の質問（ここから「お客さんはどうやって来る？」→ 必要なら見本の話へ）
+const NEXTQ = s => `That's amazing! How do most new customers find you? Word of mouth, Instagram, or Google?`;
 // やること（btn を押すと完了して次へ。wait 日後にまた出てくる）
 // 2026-12-03「あんまりお店に行かなくても DM で仲良くなりたい」→ お店に行く段階をやめて、投稿へのいいね・コメントと短い近況DMで続ける
 const NEWPOST = s => ({ "飲食": "Looks amazing as always! 😋", "美容": "So pretty, love this one! 😍" }[s.g] || "Love this! 👏");
@@ -113,7 +116,7 @@ const CATCHUP = s => `Hi! Hope everything's going well at ${s.n} 😊 Your recen
 // 2026-12-03「Messenger 入れてない、Facebook のメッセージだけ」「DM でやり取りしたい」→ Messenger のリンクはやめて、お店のページの「メッセージ」ボタンから送る。コメントの段階もやめて DM 中心に
 const NUDGE = s => `Hi again! Just wanted to say hi 😊 Hope you're having a good week!`;
 const STEPS = [
-  { t: "① あいさつDM", todo: "ページを開いて「メッセージ」ボタンを押して、文を貼って送る（フォローはしなくてOK）。", msg: HELLO, btn: "コピーして Facebook を開く", wait: 7 },
+  { t: "① あいさつDM", todo: "ページを開いて「メッセージ」ボタンを押して、文を貼って送る（フォローはしなくてOK）。答えやすい質問が1つ入ってる。", msg: HELLO, btn: "コピーして Facebook を開く", wait: 7 },
   { t: "② 返事は来た？", todo: "返事が来てたら「💬 返事きた」を押して、返事をここ（Claude）に貼る。来てなければ、軽くもう1回だけ（下の文）。", msg: NUDGE, btn: "コピーして Facebook を開く", wait: 14 },
   { t: "③ 近況のDM", todo: "軽く近況のメッセージ。返事が来たら、ここ（Claude）に貼って次を一緒に考える。", msg: CATCHUP, btn: "コピーして Facebook を開く", wait: 0 }
 ];
@@ -156,6 +159,7 @@ function card(s, mode) {
     <div class="btns">${fbBtn}
       ${can ? `<button data-a="now">次を今やる</button>` : ""}${x.rep ? "" : `<button data-a="rep">💬 返事きた</button>`}
       ${x.stop ? `<button data-a="resume">再開</button>` : ""}</div>
+    ${x.rep ? `<div class="todo" style="font-size:13px">返事のあとに聞く2つ目（タップでコピー）：</div><div class="msg" data-a="cpq">${esc(NEXTQ(s))}<span class="cphint">タップでコピー</span></div>` : ""}
     <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea>
     ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}</summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
@@ -211,6 +215,7 @@ $("list").addEventListener("click", e => {
   if (e.target.id === "moreAll") { shown += 40; draw(); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
+  if (a === "cpq") { const t = NEXTQ(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "cp") { const S = STEPS[st[k].step], t = S.msg(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "done") { const x = st[k], S = STEPS[x.step]; x.log = (x.log || []).concat(today() + " " + S.t + "（済み）"); x.step++; x.next = today(); save(); toast("OK、次へ"); draw(); return; }  /* もうやってあるなら、次の段階もすぐ出す */
   if (a === "start") { st[k] = { step: 0, next: today(), start: today(), log: [today() + " 始めた"] }; save(); toast("今日やることに入れた"); draw(); return; }
