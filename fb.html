@@ -106,9 +106,16 @@ const COMMENT = {
   "サービス": "Great work! 👏", "教室・ジム": "Love the energy here! 💪", "車": "Looks brand new, nice work! 👏"
 };
 // 2026-12-04「この挨拶で返事くるの？」→ あいさつだけだと「welcome」で終わるので、答えやすい質問を1つ入れる（売り込みはしない）
-const HELLO = s => `Hi! ${who()} I just found ${s.n} and it looks great 😊 How long have you been open?`;
+// 12/04「なんで聞いてくるのか謎にならない？」→ 理由をひとこと（本当の理由：Web デザインを勉強中で地元のお店に興味がある）
+const HELLO = s => `Hi! ${who()} I'm learning web design, so I'm curious about local shops 😊 How long has ${s.n} been open?`;
 // 返事が来たあとの2つ目の質問（ここから「お客さんはどうやって来る？」→ 必要なら見本の話へ）
-const NEXTQ = s => `That's amazing! How do most new customers find you? Word of mouth, Instagram, or Google?`;
+// 返事が来たあとの会話の流れ（12/04「営業のプロとしてどうすれば」）：①お客さんはどう来る？ → ②困りごと → ③困りごとがあれば無料の見本（なければ売らない）
+const LADDER = [
+  { t: "2つ目：お客さんはどう来る？", m: s => `Wow, that's amazing! How do most new customers find you? Word of mouth, Instagram, or Google?` },
+  { t: "3つ目：困りごとはある？", m: s => `That makes sense! Is there anything online you wish was easier, like getting new customers or bookings?` },
+  { t: "4つ目：困ってたら見本を出す", m: s => `I could make a free sample website for ${s.n} to show you an idea. Want to see it? No pressure at all 😊` }
+];
+const NEXTQ = s => LADDER[Math.min((st[keyOf(s)] || {}).q || 0, LADDER.length - 1)].m(s);
 // やること（btn を押すと完了して次へ。wait 日後にまた出てくる）
 // 2026-12-03「あんまりお店に行かなくても DM で仲良くなりたい」→ お店に行く段階をやめて、投稿へのいいね・コメントと短い近況DMで続ける
 const NEWPOST = s => ({ "飲食": "Looks amazing as always! 😋", "美容": "So pretty, love this one! 😍" }[s.g] || "Love this! 👏");
@@ -159,7 +166,8 @@ function card(s, mode) {
     <div class="btns">${fbBtn}
       ${can ? `<button data-a="now">次を今やる</button>` : ""}${x.rep ? "" : `<button data-a="rep">💬 返事きた</button>`}
       ${x.stop ? `<button data-a="resume">再開</button>` : ""}</div>
-    ${x.rep ? `<div class="todo" style="font-size:13px">返事のあとに聞く2つ目（タップでコピー）：</div><div class="msg" data-a="cpq">${esc(NEXTQ(s))}<span class="cphint">タップでコピー</span></div>` : ""}
+    ${x.rep ? ((x.q || 0) < LADDER.length ? `<div class="todo" style="font-size:13px"><b>次に送る：${LADDER[x.q || 0].t}</b>（返事を読んでから）</div><div class="msg" data-a="cpq">${esc(NEXTQ(s))}<span class="cphint">タップでコピー</span></div>
+      <div class="btns"><button data-a="qdone">送った → 次の質問</button>${(x.q || 0) === 2 ? `<span class="mute" style="align-self:center">困りごとがなければ送らないでOK</span>` : ""}</div>` : `<div class="todo" style="font-size:13px">見本の話まで来た！返事をここ（Claude）に貼ってね</div>`) : ""}
     <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea>
     ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}</summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
@@ -215,6 +223,7 @@ $("list").addEventListener("click", e => {
   if (e.target.id === "moreAll") { shown += 40; draw(); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
+  if (a === "qdone") { const x = st[k]; x.log = (x.log || []).concat(today() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; save(); toast("OK！返事が来たら次へ"); draw(); return; }
   if (a === "cpq") { const t = NEXTQ(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "cp") { const S = STEPS[st[k].step], t = S.msg(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "done") { const x = st[k], S = STEPS[x.step]; x.log = (x.log || []).concat(today() + " " + S.t + "（済み）"); x.step++; x.next = today(); save(); toast("OK、次へ"); draw(); return; }  /* もうやってあるなら、次の段階もすぐ出す */
