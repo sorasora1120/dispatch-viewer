@@ -43,6 +43,9 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
 .btns .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .btns .fb{background:#1877f2;border-color:#1877f2;color:#fff}
 .note{margin-top:8px}
+.hday{margin:16px 2px 6px;font-weight:700;font-size:14px;color:var(--acc)}
+.hrow{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:14px}
+.hrow .ht{color:var(--mute);font-size:12.5px;min-width:38px;padding-top:1px}.hrow .hw{flex:1}.hrow .hw a{font-weight:700;color:var(--ink);text-decoration:none}.hrow .hfb{font-size:12px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
 .hist{margin-top:8px;font-size:13px;color:var(--mute)}.hist summary{font-weight:600;cursor:pointer}.hist ul{margin:6px 0 0 18px}
 .more{display:block;margin:10px auto;font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 18px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(238,241,246,.96);padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -98,6 +101,7 @@ const toast = t => { const el = $("toast"); el.textContent = t; el.classList.add
 const keyOf = s => s.n + "@" + s.lat.toFixed(4) + "," + s.lon.toFixed(4);
 const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const today = () => ymd(new Date());
+const stamp = () => { const d = new Date(); return ymd(d) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const nm = () => me.name || "Sora";
 const who = () => `I'm ${nm()}, an exchange student from Japan${me.school ? " at " + me.school : ""} here in Windsor.`;
@@ -141,7 +145,7 @@ function addNew(n) {
   save(); return pick.length;
 }
 function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => st[keyOf(b)].step - st[keyOf(a)].step); }
-let tab = "today", cat = "すべて", grp = "dm";
+let tab = "today", cat = "すべて", grp = "dm", hshop = "";
 const META = k => !k.startsWith("__");
 const entries = () => Object.entries(st).filter(([k]) => META(k));
 function statusLine(x) {
@@ -169,19 +173,32 @@ function card(s, mode) {
     ${x.rep ? ((x.q || 0) < LADDER.length ? `<div class="todo" style="font-size:13px"><b>次に送る：${LADDER[x.q || 0].t}</b>（返事を読んでから）</div><div class="msg" data-a="cpq">${esc(NEXTQ(s))}<span class="cphint">タップでコピー</span></div>
       <div class="btns"><button data-a="qdone">送った → 次の質問</button>${(x.q || 0) === 2 ? `<span class="mute" style="align-self:center">困りごとがなければ送らないでOK</span>` : ""}</div>` : `<div class="todo" style="font-size:13px">見本の話まで来た！返事をここ（Claude）に貼ってね</div>`) : ""}
     <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea>
-    ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}</summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
+    ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}　<a href="#" data-hshop="${esc(k)}" data-tohist="1">履歴タブで見る →</a></summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
 function draw() {
   const L = list(), all = entries().map(([, v]) => v);
   const rank = x => (x.stop ? -10 : 0) + (x.rep ? 100 : 0) + (x.step || 0) * 10;
   const going = SHOPS.filter(s => st[keyOf(s)]).sort((a, b) => rank(st[keyOf(b)]) - rank(st[keyOf(a)]));  // 返事あり・進んだお店が上
   $("stats").innerHTML = `<span>今日やること ${L.length}</span><span>始めたお店 ${all.length}</span><span>返事あり ${all.filter(x => x.rep).length}</span><span>あいさつDM済み ${all.filter(x => x.step >= 1).length}</span>`;
-  $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"]]
+  $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"], ["hist", "📜 履歴"]]
     .map(([v, l]) => `<button class="chip${v === tab ? " on" : ""}" data-tab="${v}">${l}</button>`).join("");
   let html = "";
   if (tab === "today") {
     html = L.map(s => card(s, "today")).join("") + (L.length ? "" : `<div class="card" style="text-align:center">今日はおわり 🎉<br><span class="mute">返事が来たら、ここ（Claude）に貼ってくれれば次の文を考えるよ。</span></div>`)
       + `<div class="btns" style="justify-content:center"><button class="more" id="add5">＋ 20店ふやす</button><button class="more" data-tab="all">🗂 自分でお店を選ぶ</button></div>`;
+  } else if (tab === "hist") {
+    // 12/04「履歴も見やすくたどりやすく」→ 全部のお店のやったことを日付ごとに新しい順。お店の名前を押すとそのお店だけの履歴
+    const ev = [];
+    SHOPS.forEach(s => { const x = st[keyOf(s)]; if (!x) return; (x.log || []).forEach((l, i) => { const m = l.match(/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}))? (.*)$/); if (m) ev.push({ d: m[1], t: m[2] || "", what: m[3], s, i }); }); });
+    const only = hshop ? ev.filter(e => keyOf(e.s) === hshop) : ev;
+    only.sort((a, b) => (b.d + b.t + String(b.i).padStart(4, "0")).localeCompare(a.d + a.t + String(a.i).padStart(4, "0")));
+    let cur = "";
+    html = (hshop ? `<div class="btns" style="margin:4px 0 8px"><button data-hall="1">← 全部のお店の履歴にもどる</button></div>` : `<p class="mute" style="margin:4px 2px 8px">お店の名前を押すと、そのお店だけの流れが見られる。</p>`)
+      + only.map(e => { const h = e.d !== cur ? `<div class="hday">${e.d === today() ? "今日" : e.d.slice(5).replace("-", "/")}</div>` : ""; cur = e.d;
+        const x = st[keyOf(e.s)];
+        return h + `<div class="hrow"><span class="ht">${esc(e.t)}</span><span class="hw"><a href="#" data-hshop="${esc(keyOf(e.s))}">${esc(e.s.n)}</a><br>${esc(e.what)}${x.note && hshop ? "" : ""}</span><a class="hfb" href="${esc(e.s.fb)}" target="_blank" rel="noopener">FB</a></div>`; }).join("")
+      + (hshop && st[hshop] && st[hshop].note ? `<div class="card" style="margin-top:10px"><b>メモ</b><div class="mute" style="white-space:pre-wrap">${esc(st[hshop].note)}</div></div>` : "")
+      || `<div class="card mute" style="text-align:center">まだ履歴はありません</div>`;
   } else if (tab === "going") {
     // 2026-12-04「あいさつDM済みと、何もしてないのと、ほかを分けて見れるように。履歴は残して」
     const G = { rep: x => x.rep && !x.stop, dm: x => !x.rep && !x.stop && x.step >= 1, none: x => !x.stop && !x.rep && x.step < 1, stop: x => !!x.stop };
@@ -211,32 +228,34 @@ function advance(k, s) {
   const x = st[k], S = STEPS[x.step];
   if (S.msg) { try { navigator.clipboard.writeText(S.msg(s)).catch(() => {}); } catch (err) {} }
   if (S.go !== false) window.open(s.fb, "_blank");
-  x.log = (x.log || []).concat(today() + " " + S.t); x.step++; x.next = addDays(S.wait); save();
+  x.log = (x.log || []).concat(stamp() + " " + S.t); x.step++; x.next = addDays(S.wait); save();
   toast(S.msg ? "文をコピーした。貼って送ってね" : "OK！");
 }
 $("list").addEventListener("click", e => {
   if (e.target.dataset && e.target.dataset.tab) { tab = e.target.dataset.tab; shown = 40; draw(); scrollTo(0, 0); return; }
   if (e.target.id === "add5") { const n = addNew(20); toast(n ? n + "店ふやした" : "もうお店がない（町の設定を変えてみて）"); draw(); return; }
+  const hs = e.target.closest("[data-hshop]"); if (hs) { e.preventDefault(); hshop = hs.dataset.hshop; tab = "hist"; draw(); scrollTo(0, 0); return; }
+  if (e.target.closest("[data-hall]")) { hshop = ""; draw(); return; }
   const gb = e.target.closest("[data-grp]"); if (gb) { grp = gb.dataset.grp; draw(); return; }
   const cb = e.target.closest("[data-cat]"); if (cb) { cat = cb.dataset.cat; shown = 40; draw(); return; }
   const tb = e.target.closest("#list [data-t]"); if (tb) { town = tb.dataset.t; me.fbTown = town; saveMe(); shown = 40; draw(); return; }
   if (e.target.id === "moreAll") { shown += 40; draw(); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
-  if (a === "qdone") { const x = st[k]; x.log = (x.log || []).concat(today() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; save(); toast("OK！返事が来たら次へ"); draw(); return; }
+  if (a === "qdone") { const x = st[k]; x.log = (x.log || []).concat(stamp() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; save(); toast("OK！返事が来たら次へ"); draw(); return; }
   if (a === "cpq") { const t = NEXTQ(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "cp") { const S = STEPS[st[k].step], t = S.msg(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
-  if (a === "done") { const x = st[k], S = STEPS[x.step]; x.log = (x.log || []).concat(today() + " " + S.t + "（済み）"); x.step++; x.next = today(); save(); toast("OK、次へ"); draw(); return; }  /* もうやってあるなら、次の段階もすぐ出す */
-  if (a === "start") { st[k] = { step: 0, next: today(), start: today(), log: [today() + " 始めた"] }; save(); toast("今日やることに入れた"); draw(); return; }
+  if (a === "done") { const x = st[k], S = STEPS[x.step]; x.log = (x.log || []).concat(stamp() + " " + S.t + "（済み）"); x.step++; x.next = today(); save(); toast("OK、次へ"); draw(); return; }  /* もうやってあるなら、次の段階もすぐ出す */
+  if (a === "start") { st[k] = { step: 0, next: today(), start: today(), log: [stamp() + " 始めた"] }; save(); toast("今日やることに入れた"); draw(); return; }
   const x = st[k];
-  if (a === "skip") { x.stop = today(); x.log = (x.log || []).concat(today() + " やめた"); }
-  else if (a === "resume") { delete x.stop; x.next = today(); x.log = (x.log || []).concat(today() + " 再開"); }
-  else if (a === "rep") { x.rep = today(); x.log = (x.log || []).concat(today() + " 返事きた"); toast("やった！返事をここ（Claude）に貼ってね"); }
+  if (a === "skip") { x.stop = today(); x.log = (x.log || []).concat(stamp() + " やめた"); }
+  else if (a === "resume") { delete x.stop; x.next = today(); x.log = (x.log || []).concat(stamp() + " 再開"); }
+  else if (a === "rep") { x.rep = today(); x.log = (x.log || []).concat(stamp() + " 返事きた"); toast("やった！返事をここ（Claude）に貼ってね"); }
   else if (a === "go" || a === "now") { advance(k, s); setTimeout(draw, 300); return; }
   save(); draw();
 });
 $("list").addEventListener("input", e => { const t = e.target.closest("[data-f]"); if (!t) return; const k = t.closest(".shop").dataset.k; if (st[k]) { st[k][t.dataset.f] = t.value; save(); } });
-$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; shown = 40; draw(); });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; tab = b.dataset.tab; hshop = ""; shown = 40; draw(); });
 $("towns").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; town = b.dataset.t; me.fbTown = town; saveMe(); draw(); });
 $("me").value = me.name || ""; $("school").value = me.school || "";
 $("me").addEventListener("input", () => { me.name = $("me").value.trim(); saveMe(); draw(); });
