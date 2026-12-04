@@ -65,7 +65,7 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
     <div class="row"><input id="me" placeholder="名前（英語で。例：Sora）"><input id="school" placeholder="学校（なくてもOK）"></div>
     <p class="mute" style="margin-top:6px">この端末にだけ保存。</p>
     <div class="chips" id="towns"></div>
-    <p><b>流れ</b>（お店ごとに自動で進む）：① フォローしてあいさつのDM（お願いはしない）→ ② 1週間後、返事が来てなければ軽くもう1回 → ③ 2週間後に近況のDM。DM はお店のページの「メッセージ」ボタンから送る。返事が来たら、ここ（Claude）に貼れば次を一緒に考える。「もうやってある → 次へ」で飛ばせる。</p>
+    <p><b>流れ</b>（お店ごとに自動で進む）：① いきなりあいさつのDM（フォローはしなくてOK）→ ② 1週間後、返事が来てなければ軽くもう1回 → ③ 2週間後に近況のDM。DM はお店のページの「メッセージ」ボタンから送る。返事が来たら、ここ（Claude）に貼れば次を一緒に考える。「もうやってある → 次へ」で飛ばせる。</p>
     <p class="mute">ボタンを押すと、文がコピーされて Facebook が開く。お店に合わせて1語でも変えてから送ると返事が来やすい。送るのは自分で。毎日20店を自動で選ぶ。もっとやりたい日は一番下の「＋ 20店ふやす」、自分で選ぶ時は「🗂 全部のお店」。</p>
     <div class="btns"><button id="copy">📋 Claude 用にコピー</button><button id="reset">今日のお店を選び直す</button></div>
   </details>
@@ -112,7 +112,7 @@ const CATCHUP = s => `Hi! Hope everything's going well at ${s.n} 😊 Your recen
 // 2026-12-03「Messenger 入れてない、Facebook のメッセージだけ」「DM でやり取りしたい」→ Messenger のリンクはやめて、お店のページの「メッセージ」ボタンから送る。コメントの段階もやめて DM 中心に
 const NUDGE = s => `Hi again! Just wanted to say hi 😊 Hope you're having a good week!`;
 const STEPS = [
-  { t: "① フォローしてあいさつDM", todo: "ページを開いてフォロー → ページの「メッセージ」ボタンを押して、文を貼って送る。お願いや質問はまだしない。", msg: HELLO, btn: "コピーして Facebook を開く", wait: 7 },
+  { t: "① あいさつDM", todo: "ページを開いて「メッセージ」ボタンを押して、文を貼って送る（フォローはしなくてOK）。", msg: HELLO, btn: "コピーして Facebook を開く", wait: 7 },
   { t: "② 返事は来た？", todo: "返事が来てたら「💬 返事きた」を押して、返事をここ（Claude）に貼る。来てなければ、軽くもう1回だけ（下の文）。", msg: NUDGE, btn: "コピーして Facebook を開く", wait: 14 },
   { t: "③ 近況のDM", todo: "軽く近況のメッセージ。返事が来たら、ここ（Claude）に貼って次を一緒に考える。", msg: CATCHUP, btn: "コピーして Facebook を開く", wait: 0 }
 ];
