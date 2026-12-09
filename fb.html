@@ -58,7 +58,7 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
 <body>
 <header>
   <h1>Facebook でお店と仲良くなる</h1>
-  <p>毎日ここを開いて、上から順にボタンを押す → Facebook のページの「メッセージ」から送る。売り込みはしない。</p>
+  <p>毎日ここを開いて、送りたい文をタップする → Facebook のページの「メッセージ」から送る。売り込みはしない。</p>
   <div class="stats" id="stats"></div>
 </header>
 <main>
@@ -172,12 +172,12 @@ function firstCard(s, x, head) {
   const k = keyOf(s), open = s.fb ? "Facebook を開く" : "SMS を開く";
   const tx = v => { const t = HV(v, s); return s.fb ? t : t + " (Reply STOP if you'd rather not get texts.)"; };
   return `<div class="shop" data-k="${esc(k)}">${head}<span class="st due">① 最初のDM${s.fb ? "" : " · Facebookなし→SMS"}</span>
-    <div class="todo">送りたい方のボタンを押す → 文がコピーされて${s.fb ? " Facebook が開く。「メッセージ」から貼って送る" : "、文入りのメッセージ（SMS）が開く"}。</div>
-    <div class="abl">A：会話</div><div class="msg" data-a="cpA">${esc(tx("A"))}<span class="cphint">タップでコピー</span></div>
-    <div class="abl">B：見本を見てほしい</div><div class="msg" data-a="cpB">${esc(tx("B"))}<span class="cphint">タップでコピー</span></div>
-    <div class="abl">C：一番人気を聞く</div><div class="msg" data-a="cpC">${esc(tx("C"))}<span class="cphint">タップでコピー</span></div>
-    <div class="abl">D：どんなサイトがほしいか聞く</div><div class="msg" data-a="cpD">${esc(tx("D"))}<span class="cphint">タップでコピー</span></div>
-    <div class="btns"><button class="pri" data-a="goA">A をコピーして${open}</button><button class="pri" data-a="goB">B をコピーして${open}</button><button class="pri" data-a="goC">C をコピーして${open}</button><button class="pri" data-a="goD">D をコピーして${open}</button><button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
+    <div class="todo">送りたい文をタップするだけ → ${s.fb ? "Facebook が開くので「メッセージ」に貼って送る" : "文入りのメッセージ（SMS）が開く"}。</div>
+    <div class="abl">A：会話</div><div class="msg" data-a="goA">${esc(tx("A"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
+    <div class="abl">B：見本を見てほしい</div><div class="msg" data-a="goB">${esc(tx("B"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
+    <div class="abl">C：一番人気を聞く</div><div class="msg" data-a="goC">${esc(tx("C"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
+    <div class="abl">D：どんなサイトがほしいか聞く</div><div class="msg" data-a="goD">${esc(tx("D"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
+    <div class="btns"><button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
 }
 function card(s, mode) {
   const k = keyOf(s), x = st[k];
@@ -188,17 +188,16 @@ function card(s, mode) {
   if (mode === "today") {
     const S = STEPS[x.step], m = S.msg ? S.msg(s) : "";
     return `<div class="shop" data-k="${esc(k)}">${head}
-      <span class="st due">${S.t}${s.fb ? "" : " · Facebookなし→SMS"}</span><div class="todo">${esc(s.fb ? S.todo : "Facebook がないお店。ボタンを押すと、文が入った状態でメッセージ（SMS）が開く。送るのは自分で。")}</div>${m ? `<div class="msg" data-a="cp">${esc(m)}<span class="cphint">タップでコピー</span></div>` : ""}
-      <div class="btns"><button class="pri" data-a="go">${s.fb ? S.btn : "コピーしてメッセージ（SMS）を開く"}</button>${m ? `<button data-a="cp">📋 コピーだけ</button>` : ""}${x.step >= 1 && !x.rep ? `<button data-a="rep">💬 返事きた</button>` : ""}<button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
+      <span class="st due">${S.t}${s.fb ? "" : " · Facebookなし→SMS"}</span><div class="todo">${esc(s.fb ? S.todo : "Facebook がないお店。ボタンを押すと、文が入った状態でメッセージ（SMS）が開く。送るのは自分で。")}</div>${m ? `<div class="msg" data-a="go">${esc(m)}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>` : ""}
+      <div class="btns">${m ? "" : `<button class="pri" data-a="go">${s.fb ? S.btn : "メッセージ（SMS）を開く"}</button>`}${x.step >= 1 && !x.rep ? `<button data-a="rep">💬 返事きた</button>` : ""}<button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
   }
   const can = !x.stop && x.step < STEPS.length;
   return `<div class="shop" data-k="${esc(k)}">${head}<span class="st${x.rep ? " rep" : ""}">${esc(statusLine(x))}${x.rep ? " · 💬返事あり" : ""}</span>
     <div class="btns">${fbBtn}
       ${can ? `<button data-a="now">次を今やる</button>` : ""}${x.rep ? "" : `<button data-a="rep">💬 返事きた</button>`}
       ${x.stop ? `<button data-a="resume">再開</button>` : ""}</div>
-    ${x.rep ? ((x.q || 0) < LADDER.length ? `<div class="todo" style="font-size:13px"><b>次に送る：${LADDER[x.q || 0].t}</b>（返事を読んでから）</div><div class="msg" data-a="cpq">${esc(NEXTQ(s))}<span class="cphint">タップでコピー</span></div>
-      <div class="btns"><button data-a="qdone">送った → 次の質問</button>${(x.q || 0) === 2 ? `<span class="mute" style="align-self:center">困りごとがなければ送らないでOK</span>` : ""}</div>` : `<div class="todo" style="font-size:13px">見本の話まで来た！返事をここ（Claude）に貼ってね</div>`) : ""}
-    ${x.stop ? "" : `<div class="abl">🖥️ どんなサイトがほしいか聞く${x.ask ? `（${esc(x.ask)} に送った）` : ""}</div><div class="msg" data-a="cpask">${esc(ASK(s))}<span class="cphint">タップでコピー</span></div>${x.ask ? "" : `<div class="btns"><button data-a="askdone">送った</button></div>`}`}
+    ${x.rep ? ((x.q || 0) < LADDER.length ? `<div class="todo" style="font-size:13px"><b>次に送る：${LADDER[x.q || 0].t}</b>（返事を読んでから）</div><div class="msg" data-a="goq">${esc(NEXTQ(s))}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>${(x.q || 0) === 2 ? `<div class="mute" style="font-size:12px">困りごとがなければ送らないでOK</div>` : ""}` : `<div class="todo" style="font-size:13px">見本の話まで来た！返事をここ（Claude）に貼ってね</div>`) : ""}
+    ${x.stop ? "" : `<div class="abl">🖥️ どんなサイトがほしいか聞く${x.ask ? `（${esc(x.ask)} に送った）` : ""}</div><div class="msg" data-a="goask">${esc(ASK(s))}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>`}
     <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea>
     ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}　<a href="#" data-hshop="${esc(k)}" data-tohist="1">履歴タブで見る →</a></summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
@@ -261,6 +260,10 @@ function draw() {
   $("towns").innerHTML = TOWNS.map(t => `<button class="chip${t === town ? " on" : ""}" data-t="${esc(t)}">${t === "すべて" ? "すべての町" : esc(t)}</button>`).join("");
 }
 let shown = 40;
+function openWith(s, t) {
+  try { navigator.clipboard.writeText(t).catch(() => {}); } catch (err) {}
+  if (s.fb) window.open(s.fb, "_blank"); else if (s.p) location.href = "sms:" + s.p + "?&body=" + encodeURIComponent(t);
+}
 function advance(k, s) {
   const x = st[k], S = STEPS[x.step];
   if (x.step === 0) x.sentV = x.v;
@@ -283,6 +286,10 @@ $("list").addEventListener("click", e => {
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
   if (!st[k] && (/^go[A-D]$/.test(a) || a === "done" || a === "skip")) st[k] = { step: 0, next: today(), start: today(), log: [stamp() + " 始めた"] };
   if (a === "qdone") { const x = st[k]; x.log = (x.log || []).concat(stamp() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; save(); toast("OK！返事が来たら次へ"); draw(); return; }
+  if (a === "goask" || a === "goq") { const x = st[k], t = a === "goask" ? ASK(s) : NEXTQ(s); openWith(s, t);
+    if (a === "goask") { x.ask = today(); x.log = (x.log || []).concat(stamp() + " サイトの質問を送った"); }
+    else { x.log = (x.log || []).concat(stamp() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; }
+    save(); toast("コピーした。貼って送ってね"); setTimeout(draw, 300); return; }
   if (a === "cpask") { const t = ASK(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "askdone") { const x = st[k]; x.ask = today(); x.log = (x.log || []).concat(stamp() + " サイトの質問を送った"); save(); toast("OK！返事が来たら貼ってね"); draw(); return; }
   if (a === "cpq") { const t = NEXTQ(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
