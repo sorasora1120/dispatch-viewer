@@ -118,7 +118,11 @@ const HELLO_A = s => `Hey! I'm ${nm()}, a Japanese exchange student here in Wind
 const HELLO_B = s => `Hey! I'm ${nm()}, a Japanese exchange student here in Windsor 👋 I'm learning web design and I'd love to make a free sample website for ${s.n}, just for practice. Would you be down to take a look and tell me what you think? 😊`;
 // 12/07「1をサイトに入れて」→ C：一番人気を聞く（行けないお店向け、一言で返せる）
 const HELLO_C = s => `Hey! I'm ${nm()}, a Japanese exchange student in Windsor 👋 Quick question, what's the one thing people love most at ${s.n}?`;
-const HV = (v, s) => v === "B" ? HELLO_B(s) : v === "C" ? HELLO_C(s) : HELLO_A(s);
+// 12/09「あなたのサイト作るとしたらどんなサイトがいい？みたいなのは」→ D：勉強のためにどんなサイトがほしいか聞く
+const HELLO_D = s => `Hey! I'm ${nm()}, a Japanese exchange student in Windsor 👋 I'm learning web design, so quick question: if ${s.n} had its own website, what's the one thing you'd want it to do? Like bookings, menu, getting new customers?`;
+// もう話してるお店に送る版（12/09「もう話してる店に送るDM欄も」）
+const ASK = s => `Random question lol, if you had your own website, what would you want on it? 😊`;
+const HV = (v, s) => v === "B" ? HELLO_B(s) : v === "C" ? HELLO_C(s) : v === "D" ? HELLO_D(s) : HELLO_A(s);
 const HELLO = s => { const x = st[keyOf(s)] || {}; const t = HV(x.v, s); return s.fb ? t : t + " (Reply STOP if you'd rather not get texts.)"; };
 // 返事が来たあとの2つ目の質問（ここから「お客さんはどうやって来る？」→ 必要なら見本の話へ）
 // 返事が来たあとの会話の流れ（12/04「営業のプロとしてどうすれば」）：①お客さんはどう来る？ → ②困りごと → ③困りごとがあれば無料の見本（なければ売らない）
@@ -172,7 +176,8 @@ function firstCard(s, x, head) {
     <div class="abl">A：会話</div><div class="msg" data-a="cpA">${esc(tx("A"))}<span class="cphint">タップでコピー</span></div>
     <div class="abl">B：見本を見てほしい</div><div class="msg" data-a="cpB">${esc(tx("B"))}<span class="cphint">タップでコピー</span></div>
     <div class="abl">C：一番人気を聞く</div><div class="msg" data-a="cpC">${esc(tx("C"))}<span class="cphint">タップでコピー</span></div>
-    <div class="btns"><button class="pri" data-a="goA">A をコピーして${open}</button><button class="pri" data-a="goB">B をコピーして${open}</button><button class="pri" data-a="goC">C をコピーして${open}</button><button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
+    <div class="abl">D：どんなサイトがほしいか聞く</div><div class="msg" data-a="cpD">${esc(tx("D"))}<span class="cphint">タップでコピー</span></div>
+    <div class="btns"><button class="pri" data-a="goA">A をコピーして${open}</button><button class="pri" data-a="goB">B をコピーして${open}</button><button class="pri" data-a="goC">C をコピーして${open}</button><button class="pri" data-a="goD">D をコピーして${open}</button><button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
 }
 function card(s, mode) {
   const k = keyOf(s), x = st[k];
@@ -193,6 +198,7 @@ function card(s, mode) {
       ${x.stop ? `<button data-a="resume">再開</button>` : ""}</div>
     ${x.rep ? ((x.q || 0) < LADDER.length ? `<div class="todo" style="font-size:13px"><b>次に送る：${LADDER[x.q || 0].t}</b>（返事を読んでから）</div><div class="msg" data-a="cpq">${esc(NEXTQ(s))}<span class="cphint">タップでコピー</span></div>
       <div class="btns"><button data-a="qdone">送った → 次の質問</button>${(x.q || 0) === 2 ? `<span class="mute" style="align-self:center">困りごとがなければ送らないでOK</span>` : ""}</div>` : `<div class="todo" style="font-size:13px">見本の話まで来た！返事をここ（Claude）に貼ってね</div>`) : ""}
+    ${x.stop ? "" : `<div class="abl">🖥️ どんなサイトがほしいか聞く${x.ask ? `（${esc(x.ask)} に送った）` : ""}</div><div class="msg" data-a="cpask">${esc(ASK(s))}<span class="cphint">タップでコピー</span></div>${x.ask ? "" : `<div class="btns"><button data-a="askdone">送った</button></div>`}`}
     <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea>
     ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}　<a href="#" data-hshop="${esc(k)}" data-tohist="1">履歴タブで見る →</a></summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
@@ -201,7 +207,7 @@ function draw() {
   const rank = x => (x.stop ? -10 : 0) + (x.rep ? 100 : 0) + (x.step || 0) * 10;
   const going = SHOPS.filter(s => st[keyOf(s)]).sort((a, b) => rank(st[keyOf(b)]) - rank(st[keyOf(a)]));  // 返事あり・進んだお店が上
   const ab = v => { const sent = all.filter(x => x.sentV === v), r = sent.filter(x => x.rep).length; return `${v}：${r}/${sent.length}${sent.length ? "（" + Math.round(r * 100 / sent.length) + "%）" : ""}`; };
-  $("stats").innerHTML = `<span title="返事/送った">📊 ${ab("A")} · ${ab("B")} · ${ab("C")}</span><span>今日やること ${L.length}</span><span>始めたお店 ${all.length}</span><span>返事あり ${all.filter(x => x.rep).length}</span><span>あいさつDM済み ${all.filter(x => x.step >= 1).length}</span>`;
+  $("stats").innerHTML = `<span title="返事/送った">📊 ${ab("A")} · ${ab("B")} · ${ab("C")} · ${ab("D")}</span><span>今日やること ${L.length}</span><span>始めたお店 ${all.length}</span><span>返事あり ${all.filter(x => x.rep).length}</span><span>あいさつDM済み ${all.filter(x => x.step >= 1).length}</span>`;
   $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"], ["nofb", "📵 Facebookなし"], ["hist", "📜 履歴"]]
     .map(([v, l]) => `<button class="chip${v === tab ? " on" : ""}" data-tab="${v}">${l}</button>`).join("");
   let html = "";
@@ -275,10 +281,12 @@ $("list").addEventListener("click", e => {
   if (e.target.id === "moreAll") { shown += 40; draw(); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
-  if (!st[k] && (a === "goA" || a === "goB" || a === "goC" || a === "done" || a === "skip")) st[k] = { step: 0, next: today(), start: today(), log: [stamp() + " 始めた"] };
+  if (!st[k] && (/^go[A-D]$/.test(a) || a === "done" || a === "skip")) st[k] = { step: 0, next: today(), start: today(), log: [stamp() + " 始めた"] };
   if (a === "qdone") { const x = st[k]; x.log = (x.log || []).concat(stamp() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; save(); toast("OK！返事が来たら次へ"); draw(); return; }
+  if (a === "cpask") { const t = ASK(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
+  if (a === "askdone") { const x = st[k]; x.ask = today(); x.log = (x.log || []).concat(stamp() + " サイトの質問を送った"); save(); toast("OK！返事が来たら貼ってね"); draw(); return; }
   if (a === "cpq") { const t = NEXTQ(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
-  if (a === "cpA" || a === "cpB" || a === "cpC") { const v = a.slice(2), t = HV(v, s); const tt = s.fb ? t : t + " (Reply STOP if you'd rather not get texts.)"; (navigator.clipboard ? navigator.clipboard.writeText(tt) : Promise.reject()).then(() => toast(v + " をコピーした"), () => prompt("コピーしてね", tt)); return; }
+  if (/^cp[A-D]$/.test(a)) { const v = a.slice(2), t = HV(v, s); const tt = s.fb ? t : t + " (Reply STOP if you'd rather not get texts.)"; (navigator.clipboard ? navigator.clipboard.writeText(tt) : Promise.reject()).then(() => toast(v + " をコピーした"), () => prompt("コピーしてね", tt)); return; }
   if (a === "cp") { const S = STEPS[st[k].step], t = S.msg(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "done") { const x = st[k], S = STEPS[x.step]; x.log = (x.log || []).concat(stamp() + " " + S.t + "（済み）"); x.step++; x.next = today(); save(); toast("OK、次へ"); draw(); return; }  /* もうやってあるなら、次の段階もすぐ出す */
   if (a === "start") { st[k] = { step: 0, next: today(), start: today(), v: nextVariant(), log: [stamp() + " 始めた"] }; save(); toast("今日やることに入れた"); draw(); return; }
@@ -286,7 +294,7 @@ $("list").addEventListener("click", e => {
   if (a === "skip") { x.stop = today(); x.log = (x.log || []).concat(stamp() + " やめた"); }
   else if (a === "resume") { delete x.stop; x.next = today(); x.log = (x.log || []).concat(stamp() + " 再開"); }
   else if (a === "rep") { x.rep = today(); x.log = (x.log || []).concat(stamp() + " 返事きた"); toast("やった！返事をここ（Claude）に貼ってね"); }
-  else if (a === "goA" || a === "goB" || a === "goC") { x.v = a.slice(2); advance(k, s); setTimeout(draw, 300); return; }
+  else if (/^go[A-D]$/.test(a)) { x.v = a.slice(2); advance(k, s); setTimeout(draw, 300); return; }
   else if (a === "go" || a === "now") { advance(k, s); setTimeout(draw, 300); return; }
   save(); draw();
 });
