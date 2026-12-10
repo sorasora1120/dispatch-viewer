@@ -184,6 +184,8 @@ function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => st[
 let tab = "today", cat = "すべて", grp = "dm", hshop = "", fbf = "all";
 const META = k => !k.startsWith("__");
 const entries = () => Object.entries(st).filter(([k]) => META(k));
+const sentDay = x => { const l = (x.log || []).find(t => /あいさつDM|最初のDM/.test(t)); return l ? l.slice(0, 10) : (x.start || ""); };
+function chkList() { return SHOPS.filter(z => { const x = st[keyOf(z)]; return x && !x.stop && !x.rep && !x.okSent && (x.step || 0) >= 1; }).sort((a, b) => sentDay(st[keyOf(a)]).localeCompare(sentDay(st[keyOf(b)]))); }
 function statusLine(x) {
   if (x.stop) return "やめた";
   if (x.step >= STEPS.length) return "✓ ひととおり終わり（ここから先は Claude と）";
@@ -235,7 +237,7 @@ function draw() {
   const old = all.filter(x => /^old/.test(x.sentV || ""));
   $("stats").innerHTML = `<span>✉️ 初回DM ${sentN}</span><span>💬 返信 ${repN}（${sentN ? Math.round(repN * 100 / sentN) : 0}%）</span><span>🗣 会話中 ${all.filter(x => x.rep && !x.stop && (x.q || 0) >= 1).length}</span><span>🖥️ Web興味 ${all.filter(x => x.web).length}</span><span>🎨 見本 ${all.filter(x => x.sample).length}</span><span>💰 仕事 ${all.filter(x => x.job).length}</span>`
     + `<span title="返信/送った">📊 A ${ab("A")} · B ${ab("B")} · C送った ${all.filter(x => x.cSent).length}${old.length ? ` · 前の売り込み文 ${old.filter(x => x.rep).length}/${old.length}` : ""}</span><span>今日やること ${L.length}</span>`;
-  $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"], ["nofb", "📵 Facebookなし"], ["hist", "📜 履歴"]]
+  $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"], ["nofb", "📵 Facebookなし"], ["chk", `📮 送れた？ ${chkList().length}`], ["hist", "📜 履歴"]]
     .map(([v, l]) => `<button class="chip${v === tab ? " on" : ""}" data-tab="${v}">${l}</button>`).join("");
   let html = "";
   if (tab === "today") {
@@ -262,6 +264,14 @@ function draw() {
         return h + `<div class="hrow"><span class="ht">${esc(e.t)}</span><span class="hw"><a href="#" data-hshop="${esc(keyOf(e.s))}">${esc(e.s.n)}</a><br>${esc(e.what)}${x.note && hshop ? "" : ""}</span><a class="hfb" href="${esc(e.s.fb)}" target="_blank" rel="noopener">FB</a></div>`; }).join("")
       + (hshop && st[hshop] && st[hshop].note ? `<div class="card" style="margin-top:10px"><b>メモ</b><div class="mute" style="white-space:pre-wrap">${esc(st[hshop].note)}</div></div>` : "")
       || `<div class="card mute" style="text-align:center">まだ履歴はありません</div>`;
+  } else if (tab === "chk") {
+    // 12/10「Couldn't send（送れなかった）のがあるかも、探してリストに」→ Facebook の中は見られないので、送ったことになってて返事がないお店を並べて、1つずつ Facebook で確かめてもらう
+    const C = chkList();
+    html = `<div class="card" style="font-size:14px">Facebook で送ったことになってて、まだ返事がないお店 <b>${C.length}</b> 店。<br>1つずつ「Facebook で見る」→ 会話に赤い「Couldn't send」が出てたら「❌ 送れてなかった」を押す（今日やることに戻る）。ちゃんと送れてたら「✅ 届いてた」。</div>`
+      + (C.map(z => { const k = keyOf(z), x = st[k], sent = sentDay(x);
+        return `<div class="shop" data-k="${esc(k)}"><h3>${esc(z.n)}</h3><div class="meta">${esc(z.c)} · ${esc(z.t)} · 送った日 ${esc(sent)}${x.fail ? ` · 前にも送れなかった ${x.fail}回` : ""}</div>
+          <div class="btns">${z.fb ? `<a class="fb" href="${esc(z.fb)}" target="_blank" rel="noopener">Facebook で見る</a>` : `<a href="sms:${esc(z.p)}">SMS を見る</a>`}<button data-a="okSent">✅ 届いてた</button><button data-a="failSent">❌ 送れてなかった</button></div></div>`; }).join("")
+      || `<div class="card mute" style="text-align:center">確かめるお店はもうないよ 🎉</div>`);
   } else if (tab === "going") {
     // 2026-12-04「あいさつDM済みと、何もしてないのと、ほかを分けて見れるように。履歴は残して」
     const G = { rep: x => x.rep && !x.stop, dm: x => !x.rep && !x.stop && x.step >= 1, none: x => !x.stop && !x.rep && x.step < 1, stop: x => !!x.stop };
@@ -314,6 +324,8 @@ $("list").addEventListener("click", e => {
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
   if (!st[k] && (/^go[AB]$/.test(a) || a === "done" || a === "skip")) st[k] = { step: 0, next: today(), start: today(), log: [stamp() + " 始めた"] };
   if (a === "qdone") { const x = st[k]; x.log = (x.log || []).concat(stamp() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; save(); toast("OK！返事が来たら次へ"); draw(); return; }
+  if (a === "okSent") { const x = st[k]; x.okSent = today(); x.log = (x.log || []).concat(stamp() + " 届いてたのを確認"); save(); draw(); return; }
+  if (a === "failSent") { const x = st[k]; x.fail = (x.fail || 0) + 1; x.step = 0; x.next = today(); delete x.sentV; x.log = (x.log || []).concat(stamp() + " 送れてなかった → もう一度送る"); save(); toast("今日やることに戻した"); draw(); return; }
   if (a === "flag") { const x = st[k], f = b.dataset.flag, L = { web: "Web に興味あり", sample: "見本を作った", job: "仕事になった" }; if (x[f]) { delete x[f]; x.log = (x.log || []).concat(stamp() + " " + L[f] + "（取り消し）"); } else { x[f] = today(); x.log = (x.log || []).concat(stamp() + " " + L[f]); toast(f === "job" ? "おめでとう！🎉" : "記録した"); } save(); draw(); return; }
   if (a === "goC") { const x = st[k]; openWith(s, C_INTRO(s)); x.cSent = today(); x.log = (x.log || []).concat(stamp() + " C：Web デザインの紹介を送った"); save(); toast("コピーした。貼って送ってね"); setTimeout(draw, 300); return; }
   if (a === "goask" || a === "goq") { const x = st[k], t = a === "goask" ? ASK(s) : NEXTQ(s); openWith(s, t);
