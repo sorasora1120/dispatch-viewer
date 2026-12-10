@@ -70,7 +70,7 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
     <div class="row"><input id="me" placeholder="名前（英語で。例：Sora）"><input id="school" placeholder="学校（なくてもOK）"></div>
     <p class="mute" style="margin-top:6px">この端末にだけ保存。</p>
     <div class="chips" id="towns"></div>
-    <p><b>流れ</b>（お店ごとに自動で進む）：① いきなりあいさつのDM（フォローはしなくてOK）→ ② 1週間後、返事が来てなければ軽くもう1回 → ③ 2週間後に近況のDM。DM はお店のページの「メッセージ」ボタンから送る。返事が来たら、ここ（Claude）に貼れば次を一緒に考える。「もうやってある → 次へ」で飛ばせる。</p>
+    <p><b>流れ</b>（いちばん大事なのは、最初から売り込まないこと）：① 自然なあいさつ（A）か、お店のことを聞く（B）→ ② 返事が来たら「💬 返事きた」→ 相手の話を聞く・お客さんの来かた・大変なところを聞く → ③ 相手が Web や SNS、お客さん集めの話をしたら C（自分の活動の紹介）→ ④ 興味があれば無料の見本 → ⑤ いつか仕事に。返事がなければ1週間後に軽くもう1回、2週間後に近況。文はお店ごとに少しずつ違う。返事をここ（Claude）に貼れば次を一緒に考える。</p>
     <p class="mute">ボタンを押すと、文がコピーされて Facebook が開く。お店に合わせて1語でも変えてから送ると返事が来やすい。送るのは自分で。毎日20店を自動で選ぶ。もっとやりたい日は一番下の「＋ 20店ふやす」、自分で選ぶ時は「🗂 全部のお店」。</p>
     <div class="btns"><button id="copy">📋 Claude 用にコピー</button><button id="reset">今日のお店を選び直す</button></div>
   </details>
@@ -94,6 +94,11 @@ try {
 let me = {}; try { me = JSON.parse(localStorage.getItem(MEKEY) || "{}"); } catch (e) {}
 // 5段階の版（12/03）→ 3段階へ：あいさつDM前は①、あいさつDM後は②、近況DM前は③
 try { if (!st.__v3) { for (const k in st) { if (k.startsWith("__")) continue; const x = st[k], o = x.step || 0; x.step = o <= 2 ? 0 : o === 3 ? 1 : o === 4 ? 2 : 3; } st.__v3 = 1; localStorage.setItem(KEY, JSON.stringify(st)); } } catch (e) {}
+// 12/10 文の作り直し：前の B（見本を見てほしい）と D（どんなサイト）は売り込みの文だったので「前の売り込み文」として別に数える。前の C（一番人気）は新しい B（お店のことを聞く）と同じ
+try { if (!st.__v4) { for (const k in st) { if (k.startsWith("__")) continue; const x = st[k];
+  for (const f of ["v", "sentV"]) { if (x[f] === "B" || x[f] === "D") x[f] = "old" + x[f]; else if (x[f] === "C") x[f] = "B"; }
+  if (x.v && x.v.startsWith("old") && (x.step || 0) === 0) x.v = "A"; }
+  st.__v4 = 1; localStorage.setItem(KEY, JSON.stringify(st)); } } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 const saveMe = () => { try { localStorage.setItem(MEKEY, JSON.stringify(me)); } catch (e) {} };
 const $ = id => document.getElementById(id);
@@ -112,32 +117,49 @@ const COMMENT = {
 };
 // 2026-12-04「この挨拶で返事くるの？」→ あいさつだけだと「welcome」で終わるので、答えやすい質問を1つ入れる（売り込みはしない）
 // 12/04「なんで聞いてくるのか謎にならない？」→ 理由をひとこと（本当の理由：Web デザインを勉強中で地元のお店に興味がある）
-// 12/04「もっとフランクにスラングで、返したくなる感じ」
-const HELLO_A = s => `Hey! I'm ${nm()}, a Japanese exchange student here in Windsor 👋 I'm learning web design and kinda obsessed with local shops lol. ${s.n} looks super cool! How long have you guys been open?`;
-// 12/06「会話の文と、Web サイト勉強してて無料で見てほしい、どっちが反応いいか知りたい」→ A/B：お店ごとに交互に A か B を割り当てて、返事の率を数える
-const HELLO_B = s => `Hey! I'm ${nm()}, a Japanese exchange student here in Windsor 👋 I'm learning web design and I'd love to make a free sample website for ${s.n}, just for practice. Would you be down to take a look and tell me what you think? 😊`;
-// 12/07「1をサイトに入れて」→ C：一番人気を聞く（行けないお店向け、一言で返せる）
-const HELLO_C = s => `Hey! I'm ${nm()}, a Japanese exchange student in Windsor 👋 Quick question, what's the one thing people love most at ${s.n}?`;
-// 12/09「あなたのサイト作るとしたらどんなサイトがいい？みたいなのは」→ D：勉強のためにどんなサイトがほしいか聞く
-const HELLO_D = s => `Hey! I'm ${nm()}, a Japanese exchange student in Windsor 👋 I'm learning web design, so quick question: if ${s.n} had its own website, what's the one thing you'd want it to do? Like bookings, menu, getting new customers?`;
-// もう話してるお店に送る版（12/09「もう話してる店に送るDM欄も」）
-const ASK = s => `Random question lol, if you had your own website, what would you want on it? 😊`;
-const HV = (v, s) => v === "B" ? HELLO_B(s) : v === "C" ? HELLO_C(s) : v === "D" ? HELLO_D(s) : HELLO_A(s);
+// 2026-12-10 方針変更「Web サイトの提案が早い」→ ①自然なあいさつ ②お店のことを聞く ③話を聞いて困りごとを知る ④興味がありそうなら自分の活動（C）⑤見本 ⑥仕事。最初は絶対に売り込まない。
+// 全部のお店に同じ文に見えないように、お店ごとに言い回しを変える（名前から決まるので、同じお店ではいつも同じ文）
+const hsh = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+// 文の中のお店の名前は短く（「〇〇 - Windsor」「〇〇 | Pizza」などの後ろは切る）
+const sn = s => s.n.split(/\s[-–|·(]\s?|,\s/)[0].trim() || s.n;
+const pk = (arr, s, salt) => arr[hsh(s.n + (salt || "")) % arr.length];
+// A：自然な会話（いちばん使う）
+const A_OPEN = [
+  s => `Hey! I'm ${nm()}, a Japanese exchange student living in Windsor. I've been checking out local places around here and came across ${sn(s)}. Looks really cool! How long have you been open?`,
+  s => `Hi! I'm ${nm()}, an exchange student from Japan staying in Windsor. Just found ${sn(s)} and wanted to say hi. How long have you guys been around?`,
+  s => `Hey there! I'm ${nm()}, a Japanese student living in Windsor for a bit. I like finding local spots and ${sn(s)} caught my eye. Have you been open long?`
+];
+// B：お店のことを聞く（種類ごとに、オーナーが答えやすい質問）
+const B_Q = {
+  "飲食": ["what's the one thing people always come back for?", "what would you tell a first-timer to order?"],
+  "美容": ["what do people book with you the most?", "what do your regulars love most about coming in?"],
+  "お店": ["what do people ask for the most at your shop?", "how did you end up opening the shop?"],
+  "サービス": ["what kind of jobs do you get the most?", "how did you get started doing this?"],
+  "教室・ジム": ["is it mostly beginners who join, or people with experience?", "what got you into teaching this?"],
+  "車": ["what do people bring their car in for the most?", "how did you get started in this?"]
+};
+const B_LEAD = [s => `I came across ${sn(s)} and got curious,`, s => `quick question about ${sn(s)},`, s => `I just found ${sn(s)} and wanted to ask,`];
+const HELLO_B = s => `Hi! I'm ${nm()}, a Japanese exchange student in Windsor. ${(l => l[0].toUpperCase() + l.slice(1))(pk(B_LEAD, s, "l")(s))} ${pk(B_Q[s.g] || B_Q["お店"], s, "q")}`;
+const HELLO_A = s => pk(A_OPEN, s)(s);
+// C：Web デザインの紹介（相手が Web や SNS・お客さん集めの話をした時だけ）
+const C_INTRO = s => `By the way, I'm learning web design and I've been making free sample websites for a few local shops, just for practice. If you're ever curious what one could look like for ${sn(s)}, I'd be happy to make one. No pressure at all!`;
+// C のあと、興味がありそうなら：どんなサイトがほしいか
+const ASK = s => `If you had your own website, what would you want it to do? Like show your menu or services, take bookings, or help new customers find you?`;
+const HV = (v, s) => v === "B" ? HELLO_B(s) : HELLO_A(s);
 const HELLO = s => { const x = st[keyOf(s)] || {}; const t = HV(x.v, s); return s.fb ? t : t + " (Reply STOP if you'd rather not get texts.)"; };
-// 返事が来たあとの2つ目の質問（ここから「お客さんはどうやって来る？」→ 必要なら見本の話へ）
-// 返事が来たあとの会話の流れ（12/04「営業のプロとしてどうすれば」）：①お客さんはどう来る？ → ②困りごと → ③困りごとがあれば無料の見本（なければ売らない）
+// 返事が来たあと：相手の話を聞く → お客さんの来かた → 困りごと（売り込みはしない。最初に相手の返事に一言反応してから送る）
 const LADDER = [
-  { t: "2つ目：お客さんはどう来る？", m: s => `No way, that's awesome! 🙌 How do most new customers find you? Word of mouth, Insta, or Google?` },
-  { t: "3つ目：困りごとはある？", m: s => `That makes sense! Is there anything online that's kinda annoying for you right now? Like getting new customers or bookings?` },
-  { t: "4つ目：困ってたら見本を出す", m: s => `Honestly I'd love to make a free sample website for ${s.n}, just for fun and practice. Wanna see it? Totally no pressure 😄` }
+  { t: "話を聞く：始めたきっかけ", m: s => pk([`That's awesome! How did you get started with it?`, `Oh nice! What made you want to open your own place?`], s, "1") },
+  { t: "ニーズ：お客さんはどう来る？", m: s => pk([`That's really cool. How do most new customers find you these days? Word of mouth, Facebook, Google?`, `Love that. Where do most of your new customers come from, mostly word of mouth?`], s, "2") },
+  { t: "課題：大変なところは？", m: s => pk([`What's the hardest part of running the place right now?`, `Is there anything that takes up way too much of your time running the shop?`], s, "3") }
 ];
 const NEXTQ = s => LADDER[Math.min((st[keyOf(s)] || {}).q || 0, LADDER.length - 1)].m(s);
 // やること（btn を押すと完了して次へ。wait 日後にまた出てくる）
 // 2026-12-03「あんまりお店に行かなくても DM で仲良くなりたい」→ お店に行く段階をやめて、投稿へのいいね・コメントと短い近況DMで続ける
 const NEWPOST = s => ({ "飲食": "Looks amazing as always! 😋", "美容": "So pretty, love this one! 😍" }[s.g] || "Love this! 👏");
-const CATCHUP = s => `Hey! Hope things are going great at ${s.n} 😊 Your recent posts look awesome!`;
+const CATCHUP = s => pk([`Hey! Hope things are going well at ${sn(s)}. Getting busy with the holidays?`, `Hi again! Hope you've had a good week at ${sn(s)}. Anything new coming up?`], s, "c");
 // 2026-12-03「Messenger 入れてない、Facebook のメッセージだけ」「DM でやり取りしたい」→ Messenger のリンクはやめて、お店のページの「メッセージ」ボタンから送る。コメントの段階もやめて DM 中心に
-const NUDGE = s => `Hey again! No worries if you're busy haha, just curious how long you guys have been around 😊`;
+const NUDGE = s => pk([`Hey again! No worries if you're busy, just wanted to say hi. Hope things are going well at ${sn(s)}!`, `Hi! Just following up in case my message got buried. No rush at all, hope you're having a good week!`], s, "n");
 const STEPS = [
   { t: "① あいさつDM", todo: "ページを開いて「メッセージ」ボタンを押して、文を貼って送る（フォローはしなくてOK）。答えやすい質問が1つ入ってる。", msg: HELLO, btn: "コピーして Facebook を開く", wait: 7 },
   { t: "② 返事は来た？", todo: "返事が来てたら「💬 返事きた」を押して、返事をここ（Claude）に貼る。来てなければ、軽くもう1回だけ（下の文）。", msg: NUDGE, btn: "コピーして Facebook を開く", wait: 14 },
@@ -147,7 +169,8 @@ const due = x => x && !x.stop && x.step < STEPS.length && (x.next || "") <= toda
 let town = (me.fbTown || "すべて");
 function pickToday() { const t = today(); if (st.__day === t) return; addNew(DAY); st.__day = t; save(); }
 // 新しいお店を n 店足す（町の設定があればその町から、種類がばらけるように）
-function nextVariant() { const c = Object.entries(st).filter(([k, v]) => !k.startsWith("__") && (v.v === "A" || v.v === "B")).reduce((a, [, v]) => (a[v.v]++, a), { A: 0, B: 0 }); return c.A <= c.B ? "A" : "B"; }
+function nextVariant() { return "A"; }
+function nextVariantOld() { const c = Object.entries(st).filter(([k, v]) => !k.startsWith("__") && (v.v === "A" || v.v === "B")).reduce((a, [, v]) => (a[v.v]++, a), { A: 0, B: 0 }); return c.A <= c.B ? "A" : "B"; }
 function addNew(n) {
   const t = today();
   const fresh = SHOPS.filter(s => s.fb && !st[keyOf(s)] && (town === "すべて" || s.t === town));
@@ -172,11 +195,10 @@ function firstCard(s, x, head) {
   const k = keyOf(s), open = s.fb ? "Facebook を開く" : "SMS を開く";
   const tx = v => { const t = HV(v, s); return s.fb ? t : t + " (Reply STOP if you'd rather not get texts.)"; };
   return `<div class="shop" data-k="${esc(k)}">${head}<span class="st due">① 最初のDM${s.fb ? "" : " · Facebookなし→SMS"}</span>
-    <div class="todo">送りたい文をタップするだけ → ${s.fb ? "Facebook が開くので「メッセージ」に貼って送る" : "文入りのメッセージ（SMS）が開く"}。</div>
-    <div class="abl">A：会話</div><div class="msg" data-a="goA">${esc(tx("A"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
-    <div class="abl">B：見本を見てほしい</div><div class="msg" data-a="goB">${esc(tx("B"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
-    <div class="abl">C：一番人気を聞く</div><div class="msg" data-a="goC">${esc(tx("C"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
-    <div class="abl">D：どんなサイトがほしいか聞く</div><div class="msg" data-a="goD">${esc(tx("D"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
+    <div class="todo">A か B の文をタップするだけ → ${s.fb ? "Facebook が開くので「メッセージ」に貼って送る" : "文入りのメッセージ（SMS）が開く"}。</div>
+    <div class="abl">A：自然な会話（おすすめ）</div><div class="msg" data-a="goA">${esc(tx("A"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
+    <div class="abl">B：お店のことを聞く</div><div class="msg" data-a="goB">${esc(tx("B"))}<span class="cphint">👆 タップで送る準備（コピー → ${open}）</span></div>
+    <div class="mute" style="margin-top:6px">Web の話はまだしない。返事が来て、相手が興味ありそうな時だけ（C）。</div>
     <div class="btns"><button data-a="done">もうやってある → 次へ</button><button data-a="skip">このお店はやめる</button></div></div>`;
 }
 function card(s, mode) {
@@ -196,8 +218,11 @@ function card(s, mode) {
     <div class="btns">${fbBtn}
       ${can ? `<button data-a="now">次を今やる</button>` : ""}${x.rep ? "" : `<button data-a="rep">💬 返事きた</button>`}
       ${x.stop ? `<button data-a="resume">再開</button>` : ""}</div>
-    ${x.rep ? ((x.q || 0) < LADDER.length ? `<div class="todo" style="font-size:13px"><b>次に送る：${LADDER[x.q || 0].t}</b>（返事を読んでから）</div><div class="msg" data-a="goq">${esc(NEXTQ(s))}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>${(x.q || 0) === 2 ? `<div class="mute" style="font-size:12px">困りごとがなければ送らないでOK</div>` : ""}` : `<div class="todo" style="font-size:13px">見本の話まで来た！返事をここ（Claude）に貼ってね</div>`) : ""}
-    ${x.stop ? "" : `<div class="abl">🖥️ どんなサイトがほしいか聞く${x.ask ? `（${esc(x.ask)} に送った）` : ""}</div><div class="msg" data-a="goask">${esc(ASK(s))}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>`}
+    ${x.rep ? ((x.q || 0) < LADDER.length ? `<div class="todo" style="font-size:13px"><b>次に送る：${LADDER[x.q || 0].t}</b>（相手の返事に一言反応してから。合わなければ自分の言葉で）</div><div class="msg" data-a="goq">${esc(NEXTQ(s))}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>` : `<div class="todo" style="font-size:13px">話はひととおり聞けた！困りごとが Web で助けられそうなら C へ。返事をここ（Claude）に貼ってくれれば一緒に考える</div>`) : ""}
+    ${x.rep && !x.stop ? `<details class="hist"${x.web ? " open" : ""}><summary>🖥️ C：Web デザインの紹介（相手が Web・SNS・お客さん集めの話をした時だけ）${x.cSent ? "　✓ 送った" : ""}</summary>
+      <div class="msg" data-a="goC">${esc(C_INTRO(s))}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>
+      ${x.web ? `<div class="abl">興味があったら：どんなサイトがほしいか${x.ask ? "（✓ 送った）" : ""}</div><div class="msg" data-a="goask">${esc(ASK(s))}<span class="cphint">👆 タップで送る準備</span></div>` : ""}</details>` : ""}
+    ${x.rep ? `<div class="btns">${[["web", "🖥️ Web に興味あり"], ["sample", "🎨 見本を作った"], ["job", "💰 仕事になった"]].map(([f, l]) => `<button data-a="flag" data-flag="${f}"${x[f] ? ' class="pri"' : ""}>${x[f] ? "✓ " : ""}${l}</button>`).join("")}</div>` : ""}
     <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea>
     ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}　<a href="#" data-hshop="${esc(k)}" data-tohist="1">履歴タブで見る →</a></summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
@@ -205,8 +230,11 @@ function draw() {
   const L = list(), all = entries().map(([, v]) => v);
   const rank = x => (x.stop ? -10 : 0) + (x.rep ? 100 : 0) + (x.step || 0) * 10;
   const going = SHOPS.filter(s => st[keyOf(s)]).sort((a, b) => rank(st[keyOf(b)]) - rank(st[keyOf(a)]));  // 返事あり・進んだお店が上
-  const ab = v => { const sent = all.filter(x => x.sentV === v), r = sent.filter(x => x.rep).length; return `${v}：${r}/${sent.length}${sent.length ? "（" + Math.round(r * 100 / sent.length) + "%）" : ""}`; };
-  $("stats").innerHTML = `<span title="返事/送った">📊 ${ab("A")} · ${ab("B")} · ${ab("C")} · ${ab("D")}</span><span>今日やること ${L.length}</span><span>始めたお店 ${all.length}</span><span>返事あり ${all.filter(x => x.rep).length}</span><span>あいさつDM済み ${all.filter(x => x.step >= 1).length}</span>`;
+  const ab = v => { const sent = all.filter(x => x.sentV === v), r = sent.filter(x => x.rep).length; return `${r}/${sent.length}`; };
+  const sentN = all.filter(x => x.step >= 1 || x.sentV).length, repN = all.filter(x => x.rep).length;
+  const old = all.filter(x => /^old/.test(x.sentV || ""));
+  $("stats").innerHTML = `<span>✉️ 初回DM ${sentN}</span><span>💬 返信 ${repN}（${sentN ? Math.round(repN * 100 / sentN) : 0}%）</span><span>🗣 会話中 ${all.filter(x => x.rep && !x.stop && (x.q || 0) >= 1).length}</span><span>🖥️ Web興味 ${all.filter(x => x.web).length}</span><span>🎨 見本 ${all.filter(x => x.sample).length}</span><span>💰 仕事 ${all.filter(x => x.job).length}</span>`
+    + `<span title="返信/送った">📊 A ${ab("A")} · B ${ab("B")} · C送った ${all.filter(x => x.cSent).length}${old.length ? ` · 前の売り込み文 ${old.filter(x => x.rep).length}/${old.length}` : ""}</span><span>今日やること ${L.length}</span>`;
   $("tabs").innerHTML = [["today", "📅 今日やること"], ["going", `💬 始めたお店 ${going.length}`], ["all", "🗂 全部のお店"], ["nofb", "📵 Facebookなし"], ["hist", "📜 履歴"]]
     .map(([v, l]) => `<button class="chip${v === tab ? " on" : ""}" data-tab="${v}">${l}</button>`).join("");
   let html = "";
@@ -284,8 +312,10 @@ $("list").addEventListener("click", e => {
   if (e.target.id === "moreAll") { shown += 40; draw(); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
-  if (!st[k] && (/^go[A-D]$/.test(a) || a === "done" || a === "skip")) st[k] = { step: 0, next: today(), start: today(), log: [stamp() + " 始めた"] };
+  if (!st[k] && (/^go[AB]$/.test(a) || a === "done" || a === "skip")) st[k] = { step: 0, next: today(), start: today(), log: [stamp() + " 始めた"] };
   if (a === "qdone") { const x = st[k]; x.log = (x.log || []).concat(stamp() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; save(); toast("OK！返事が来たら次へ"); draw(); return; }
+  if (a === "flag") { const x = st[k], f = b.dataset.flag, L = { web: "Web に興味あり", sample: "見本を作った", job: "仕事になった" }; if (x[f]) { delete x[f]; x.log = (x.log || []).concat(stamp() + " " + L[f] + "（取り消し）"); } else { x[f] = today(); x.log = (x.log || []).concat(stamp() + " " + L[f]); toast(f === "job" ? "おめでとう！🎉" : "記録した"); } save(); draw(); return; }
+  if (a === "goC") { const x = st[k]; openWith(s, C_INTRO(s)); x.cSent = today(); x.log = (x.log || []).concat(stamp() + " C：Web デザインの紹介を送った"); save(); toast("コピーした。貼って送ってね"); setTimeout(draw, 300); return; }
   if (a === "goask" || a === "goq") { const x = st[k], t = a === "goask" ? ASK(s) : NEXTQ(s); openWith(s, t);
     if (a === "goask") { x.ask = today(); x.log = (x.log || []).concat(stamp() + " サイトの質問を送った"); }
     else { x.log = (x.log || []).concat(stamp() + " " + LADDER[x.q || 0].t + " を送った"); x.q = (x.q || 0) + 1; }
@@ -300,8 +330,8 @@ $("list").addEventListener("click", e => {
   const x = st[k];
   if (a === "skip") { x.stop = today(); x.log = (x.log || []).concat(stamp() + " やめた"); }
   else if (a === "resume") { delete x.stop; x.next = today(); x.log = (x.log || []).concat(stamp() + " 再開"); }
-  else if (a === "rep") { x.rep = today(); x.log = (x.log || []).concat(stamp() + " 返事きた"); toast("やった！返事をここ（Claude）に貼ってね"); }
-  else if (/^go[A-D]$/.test(a)) { x.v = a.slice(2); advance(k, s); setTimeout(draw, 300); return; }
+  else if (a === "rep") { x.rep = today(); if (x.step === 1) { x.step = 2; x.next = addDays(14); } x.log = (x.log || []).concat(stamp() + " 返事きた"); toast("やった！返事をここ（Claude）に貼ってね"); }
+  else if (/^go[AB]$/.test(a)) { x.v = a.slice(2); advance(k, s); setTimeout(draw, 300); return; }
   else if (a === "go" || a === "now") { advance(k, s); setTimeout(draw, 300); return; }
   save(); draw();
 });
@@ -315,7 +345,7 @@ $("reset").onclick = () => { Object.keys(st).forEach(k => { if (META(k) && st[k]
 for (const k in st) { if (!k.startsWith("__") && !st[k].v && (st[k].step || 0) === 0) st[k].v = nextVariant(); } save();
 pickToday(); draw(); toast("選び直した"); };
 $("copy").onclick = () => {
-  const lines = SHOPS.filter(s => st[keyOf(s)]).map(s => { const x = st[keyOf(s)]; return `- ${s.n}（${s.t}）：${x.stop ? "やめた" : x.step >= STEPS.length ? "お店に行った" : STEPS[x.step].t + "まで"}`; });
+  const lines = SHOPS.filter(s => st[keyOf(s)]).map(s => { const x = st[keyOf(s)]; return `- ${s.n}（${s.t}）：${x.stop ? "やめた" : x.step >= STEPS.length ? "ひととおり終わり" : STEPS[x.step].t + "まで"}${x.rep ? "・返信あり" : ""}${x.web ? "・Web興味" : ""}${x.sample ? "・見本" : ""}${x.job ? "・仕事" : ""}${x.note ? "（" + x.note + "）" : ""}`; });
   const t = `Facebook の進み具合（${today()}）\n` + lines.join("\n");
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした"), () => prompt("コピーしてね", t));
 };
