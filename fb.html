@@ -276,7 +276,9 @@ function draw() {
     // 2026-12-04「あいさつDM済みと、何もしてないのと、ほかを分けて見れるように。履歴は残して」
     const G = { rep: x => x.rep && !x.stop, dm: x => !x.rep && !x.stop && x.step >= 1, none: x => !x.stop && !x.rep && x.step < 1, stop: x => !!x.stop };
     const cnt = g => going.filter(s => G[g](st[keyOf(s)])).length;
-    const shownG = going.filter(s => G[grp](st[keyOf(s)]));
+    // 12/11「探し出すのだるい」→ 名前を打てば、どのグループにいても出る
+    const gq = ($("q").value || "").toLowerCase().trim();
+    const shownG = gq ? going.filter(s => (s.n + " " + s.a).toLowerCase().includes(gq)) : going.filter(s => G[grp](st[keyOf(s)]));
     html = `<div class="chips">${[["rep", "💬 返事あり"], ["dm", "✉️ あいさつDM済み"], ["none", "⏳ まだ何もしてない"], ["stop", "🚫 やめた"]]
       .map(([v, l]) => `<button class="chip${v === grp ? " on" : ""}" data-grp="${v}">${l} ${cnt(v)}</button>`).join("")}</div>`
       + (shownG.map(s => card(s, "going")).join("") || `<div class="card mute" style="text-align:center">ここにはまだありません</div>`);
@@ -293,7 +295,7 @@ function draw() {
       <div class="chips">${TW.map(t => `<button class="chip${t === town ? " on" : ""}" data-t="${esc(t)}">${t === "すべて" ? "すべての町" : esc(t)}</button>`).join("")}</div>` + html;
   }
   $("list").innerHTML = html;
-  $("qrow").style.display = tab === "all" ? "flex" : "none";
+  $("qrow").style.display = tab === "all" || tab === "going" ? "flex" : "none"; $("q").placeholder = tab === "going" ? "🔎 返事がきたお店の名前を1〜2文字" : "お店の名前・通りで検索";
   const TOWNS = ["すべて", ...new Set(SHOPS.map(s => s.t))];
   $("towns").innerHTML = TOWNS.map(t => `<button class="chip${t === town ? " on" : ""}" data-t="${esc(t)}">${t === "すべて" ? "すべての町" : esc(t)}</button>`).join("");
 }
