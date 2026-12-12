@@ -180,7 +180,8 @@ function addNew(n) {
   pick.forEach(s => st[keyOf(s)] = { step: 0, next: t, start: t, v: nextVariant() });
   save(); return pick.length;
 }
-function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => st[keyOf(b)].step - st[keyOf(a)].step); }
+// 12/12「初回DM送るのなくなった？」→ 1週間後の「返事は来た？」が上にたまって初回DMが下に埋もれていたので、初回DMを上に
+function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => (st[keyOf(a)].step || 0) - (st[keyOf(b)].step || 0)); }
 let tab = "today", cat = "すべて", grp = "dm", hshop = "", fbf = "all";
 const META = k => !k.startsWith("__");
 const entries = () => Object.entries(st).filter(([k]) => META(k));
