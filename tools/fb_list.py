@@ -17,7 +17,8 @@ for x in json.loads(ss[sa:sb]):
         continue
     m = fb and re.search(r"facebook\.com/(?:pages/[^/]+/)?(?:profile\.php\?id=)?([A-Za-z0-9.\-_]+)", fb)
     mid = m.group(1) if m and m.group(1).lower() not in ("pages", "people", "groups") else ""
-    out.append({"n": x["n"], "g": x["g"], "c": x["c"], "a": x["a"], "t": x["t"], "lat": x["lat"], "lon": x["lon"], "fb": fb, "mid": mid, "p": x.get("p", "")})
+    out.append({"n": x["n"], "g": x["g"], "c": x["c"], "a": x["a"], "t": x["t"], "lat": x["lat"], "lon": x["lon"], "fb": fb, "mid": mid, "p": x.get("p", ""),
+                "ig": next((u for u in x.get("s", []) if "instagram.com" in u), "")})
 p = os.path.join(ROOT, "fb.html"); s, a, b = load(p)
 open(p, "w", encoding="utf-8").write(s[:a] + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + s[b:])
 print("fb.html", len(out))
