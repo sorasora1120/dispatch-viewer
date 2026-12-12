@@ -153,6 +153,17 @@ const LADDER = [
   { t: "ニーズ：お客さんはどう来る？", m: s => pk([`That's really cool. How do most new customers find you these days? Word of mouth, Facebook, Google?`, `Love that. Where do most of your new customers come from, mostly word of mouth?`], s, "2") },
   { t: "課題：大変なところは？", m: s => pk([`What's the hardest part of running the place right now?`, `Is there anything that takes up way too much of your time running the shop?`], s, "3") }
 ];
+// 12/12「毎回返信する時手伝ってほしい」→ よくある返事への返し方（実際に来た返事から）。合わなければスクショを Claude に送る
+const REPLIES = [
+  { q: "「How can I help you?」「何の用？」", m: s => `Hi! Sorry, I'm not looking to buy anything haha. I'm Sora, a Japanese exchange student, and I've just been getting to know local shops around Windsor. Just curious, what do people love most about ${sn(s)}?` },
+  { q: "「君は何してるの？」", m: s => `I'm a high school exchange student here, going back to Japan later this month! In my free time I'm learning web design, so I've been curious about how local shops work. How did you get started?` },
+  { q: "「今度来てね」「食べに来て」", m: s => `That sounds amazing! I'll try to stop by before I go back to Japan. Thanks so much!` },
+  { q: "自動の返事だけ来た", m: s => `Thanks! No rush at all. Just curious, how long have you been open?` },
+  { q: "「〇年やってる」と答えてくれた", m: s => `Wow, that's awesome! How did you get started with it?` },
+  { q: "大変な話（閉店・コロナ・値上がりなど）", m: s => `That sounds really tough, I had no idea. Glad you kept going though! How are things now?` },
+  { q: "「予約したい？」と聞かれた", m: s => `Haha not right now, sorry! I'm just getting to know local shops in Windsor. Thanks for being so nice about it!` },
+  { q: "会話を終わりにしたい", m: s => `Thanks so much for chatting with me! Have a great holiday season 😊` }
+];
 const NEXTQ = s => LADDER[Math.min((st[keyOf(s)] || {}).q || 0, LADDER.length - 1)].m(s);
 // やること（btn を押すと完了して次へ。wait 日後にまた出てくる）
 // 2026-12-03「あんまりお店に行かなくても DM で仲良くなりたい」→ お店に行く段階をやめて、投稿へのいいね・コメントと短い近況DMで続ける
@@ -227,6 +238,7 @@ function card(s, mode) {
       <div class="msg" data-a="goC">${esc(C_INTRO(s))}<span class="cphint">👆 タップで送る準備（コピー → ${s.fb ? "Facebook" : "SMS"} が開く）</span></div>
       ${x.web ? `<div class="abl">興味があったら：どんなサイトがほしいか${x.ask ? "（✓ 送った）" : ""}</div><div class="msg" data-a="goask">${esc(ASK(s))}<span class="cphint">👆 タップで送る準備</span></div>` : ""}</details>` : ""}
     ${x.rep ? `<div class="btns">${[["web", "🖥️ Web に興味あり"], ["sample", "🎨 見本を作った"], ["job", "💰 仕事になった"]].map(([f, l]) => `<button data-a="flag" data-flag="${f}"${x[f] ? ' class="pri"' : ""}>${x[f] ? "✓ " : ""}${l}</button>`).join("")}</div>` : ""}
+    ${x.rep ? `<details class="hist"><summary>💡 返事に困ったら（タップでコピー）</summary>${REPLIES.map((r, i) => `<div class="abl">${esc(r.q)}</div><div class="msg" data-a="cprep" data-i="${i}">${esc(r.m(s))}<span class="cphint">タップでコピー</span></div>`).join("")}<div class="mute" style="margin-top:6px">合うのがなければ、スクショを Claude に送ってね。</div></details>` : ""}
     <textarea class="note" data-f="note" rows="2" placeholder="メモ（返事の内容など）">${esc(x.note || "")}</textarea>
     ${(x.log || []).length ? `<details class="hist"><summary>📜 履歴 ${x.log.length}　<a href="#" data-hshop="${esc(k)}" data-tohist="1">履歴タブで見る →</a></summary><ul>${x.log.slice().reverse().map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
@@ -334,6 +346,7 @@ $("list").addEventListener("click", e => {
     try { navigator.clipboard.writeText(t).catch(() => {}); } catch (err) {}
     if (ig) window.open(igUrl(s), "_blank"); else location.href = "sms:" + s.p + "?&body=" + encodeURIComponent(t);
     x.v = v; x.via = ig ? "ig" : "sms"; advance(k, s, true); x.log[x.log.length - 1] += ig ? "（Instagram）" : "（SMS）"; save(); setTimeout(draw, 300); return; }
+  if (a === "cprep") { const t = REPLIES[+b.dataset.i].m(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
   if (a === "okSent") { const x = st[k]; x.okSent = today(); x.log = (x.log || []).concat(stamp() + " 届いてたのを確認"); save(); draw(); return; }
   if (a === "failSent") { const x = st[k]; x.fail = (x.fail || 0) + 1; x.step = 0; x.next = today(); delete x.sentV; x.log = (x.log || []).concat(stamp() + " 送れてなかった → もう一度送る"); save(); toast("今日やることに戻した"); draw(); return; }
   if (a === "flag") { const x = st[k], f = b.dataset.flag, L = { web: "Web に興味あり", sample: "見本を作った", job: "仕事になった" }; if (x[f]) { delete x[f]; x.log = (x.log || []).concat(stamp() + " " + L[f] + "（取り消し）"); } else { x[f] = today(); x.log = (x.log || []).concat(stamp() + " " + L[f]); toast(f === "job" ? "おめでとう！🎉" : "記録した"); } save(); draw(); return; }
