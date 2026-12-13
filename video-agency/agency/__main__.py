@@ -52,8 +52,8 @@ def main(argv):
                 print("import", area, research.import_leads(con, shops, lambda x, a=area: sources.jp_to_lead(x, a)))
         print("researched:", len(research.run_daily(con, country="JP")))
         print("messages:", len(research.make_messages(con, country="JP")))
-        print("verified:", research.verify_emails(con, research.http_fetch, limit=100, browser=research.browser_fetch)); research.browser_close()
-        print("personalized:", research.personalize(con, research.http_fetch))
+        print("verified:", research.verify_emails(con, research.http_fetch, limit=100, browser=research.browser_fetch))
+        print("personalized:", research.personalize(con, research.http_fetch_final, browser=research.browser_fetch)); research.browser_close()
         print("sends backfilled:", db.backfill_sends(con))
         cfg = sender.config()
         login_error = ""

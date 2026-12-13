@@ -24,6 +24,23 @@ Google ドライブやギガファイル便などのリンクでお送りくだ�
 
 どんな雰囲気にしたいか（明るく・落ち着いた感じ など）があれば、一言いただけるとうれしいです。"""
 
+INTERESTED_WEB = """{name}様
+
+ご返信ありがとうございます！ソラです。
+
+今のサイトに書かれている内容をもとに、スマホで見やすい見本ページを1枚作ってみます。
+写真や、載せたい・直したいことがあれば、このメールに添付か一言で教えてください（なくても大丈夫です）。
+
+できたら、見本のリンクをこのメールでお送りします。費用はかかりません。
+見ていただいて、いらなければそれで終わりで大丈夫です。"""
+
+FOLLOW_WEB = """{name}様
+
+先日、サイトの見本の件でご連絡したソラです。お忙しいところすみません。
+
+見本ページを1枚無料で作るお話、もしご興味があれば、このメールにご返信ください。
+ご連絡はこれで最後にします。"""
+
 FOLLOW = """{name}様
 
 先日ショート動画の件でご連絡したソラです。お忙しいところすみません。
@@ -40,6 +57,13 @@ def _msg(lead, cfg, subject, body):
     m["Reply-To"] = cfg["SENDER_EMAIL"]
     m["Message-ID"] = make_msgid()
     return m
+
+
+def _service(lead):
+    try:
+        return (json.loads(lead["generated_message"]) or {}).get("service") or "video"
+    except Exception:
+        return "video"
 
 
 def _subject(lead):
@@ -67,12 +91,12 @@ def plan(con, now=None):
     out = []
     for r in con.execute("SELECT * FROM leads WHERE sending_status='sent' AND reply_status='interested'").fetchall():
         if not _blocked(con, r) and not _done(con, r["id"], "auto_reply"):
-            out.append((r, "auto_reply", "Re: " + _subject(r), INTERESTED.format(name=r["company_name"])))
+            out.append((r, "auto_reply", "Re: " + _subject(r), (INTERESTED_WEB if _service(r) == "web" else INTERESTED).format(name=r["company_name"])))
     limit = (now - timedelta(days=FOLLOW_DAYS)).strftime("%Y-%m-%d")
     for r in con.execute("""SELECT * FROM leads WHERE sending_status='sent' AND reply_status='none'
                             AND last_contact_date IS NOT NULL AND last_contact_date <= ?""", (limit,)).fetchall():
         if not _blocked(con, r) and not _done(con, r["id"], "followup"):
-            out.append((r, "followup", "Re: " + _subject(r), FOLLOW.format(name=r["company_name"])))
+            out.append((r, "followup", "Re: " + _subject(r), (FOLLOW_WEB if _service(r) == "web" else FOLLOW).format(name=r["company_name"])))
     return out
 
 

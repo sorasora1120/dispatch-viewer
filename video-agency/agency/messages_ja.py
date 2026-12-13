@@ -16,6 +16,17 @@ HOOK = {
 }
 
 
+import re
+
+
+def _name(n):
+    """あいさつ用の店名：株式会社・有限会社などを外す。長い名前は途中で切らずに区切りまで。"""
+    n = re.sub(r"(株式会社|有限会社|合同会社|\(株\)|（株）)\s*", "", n or "").strip() or (n or "")
+    if len(n) > 24:
+        n = re.split(r"[ 　|｜/／・\-]", n)[0][:24] or n[:24]
+    return n
+
+
 def _pick(opts, key, salt):
     return opts[int(hashlib.sha256(f"{key}|{salt}".encode()).hexdigest(), 16) % len(opts)]
 
@@ -58,11 +69,11 @@ WISH = {
             "はじめて見る人にも、この感じがすぐ伝わるサイトにできたら", "この言葉がもっと目立つページにできたら"],
 }
 NOTICE = {
-    "video": ["{point}。", "見ていて気づいたのですが、{point}。", "あと、{point}。"],
-    "web": ["失礼だったらすみません、サイトを見ていて気づいたのですが、{point}。", "ひとつ気になったのが、{point}。", "余計なお世話かもしれませんが、{point}。"],
+    "video": ["{point}。", "見ていて気づいたのですが、{point}。", "それと、{point}。"],
+    "web": ["失礼だったらすみません、サイトを見ていて気づいたのですが、{point}。", "ひとつ気づいたのですが、{point}。", "余計なお世話かもしれませんが、{point}。"],
 }
 SELF = [
-    "いま、日本の小さなお店の{what}を作る事業に挑戦しています。地元のお店のよさが、スマホで見る人にちゃんと届くようにしたい、というのがやりたいことです。正直、実績はまだほとんどありません。だからこそ、1つずつちゃんと作ります。",
+    "いま、日本の小さなお店の{what}を作る事業に挑戦しています。小さなお店のよさが、スマホで見る人にちゃんと届くようにしたい、というのがやりたいことです。正直、実績はまだほとんどありません。だからこそ、1つずつちゃんと作ります。",
     "留学しながら、日本のお店の{what}づくりに挑戦しています。小さなお店ほど、いいところが外から見えにくいと感じていて、そこを手伝えるようになりたいです。まだ始めたばかりで実績は少ないですが、そのぶん1件ずつ時間をかけて作ります。",
     "{what}を作る仕事を、高校生のうちに自分で始めてみようと決めて動いています。実績はまだありません。なので、お店の人に本当に使ってもらえるものを、1つずつ作るところからやっています。",
     "カナダにいても、日本のお店の役に立てることがしたくて、{what}づくりを始めました。実績はこれからなので、えらそうなことは言えませんが、手は抜きません。",
@@ -93,11 +104,13 @@ def build(lead, prof, web_pts, video_pts, salt=""):
     if not service or not phrase:
         return None
     key = lead["dedup_key"] + salt  # salt：レビューに落ちた時に別の言い回しで作り直す
-    name = lead["company_name"][:24]
+    name = _name(lead["company_name"])
     hook = HOOK.get(lead.get("industry") or "", "お店の雰囲気")
-    f = dict(name=name, phrase=phrase, town=lead.get("town") or "近く", hook=hook, what=WHAT[service])
+    town = lead.get("town") or ""
+    f = dict(name=name, phrase=phrase, town=town, hook=hook, what=WHAT[service])
+    why_opts = WHY if re.search(r"[一-龥ぁ-んァ-ン]", town) else [w for w in WHY if "{town}" not in w]  # 町の名前が日本語の時だけ
     f["wish"] = _pick(WISH[service], key, "w").format(**f)
-    parts = [_pick(OPEN, key, "o").format(**f), _pick(WHY, key, "y").format(**f),
+    parts = [_pick(OPEN, key, "o").format(**f), _pick(why_opts, key, "y").format(**f),
              _pick(NOTICE[service], key, "n").format(point=pts[0]), _pick(SELF, key, "s").format(**f), _pick(ASK[service], key, "a").format(**f),
              _pick(CLOSE_HEAD, key, "c") + "\n" + OPTOUT + "\n\n" + SIGN]
     return {"service": service, "subject": _pick(SUBJ[service], key, "j").format(**f), "email": "\n\n".join(parts),

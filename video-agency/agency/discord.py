@@ -16,11 +16,12 @@ def summary(status, plan=None):
     rate = lambda x: "-" if x is None else f"{x}%"
     lines = [
         f"**動画営業 日次レポート**（{status.get('updated')} JST）",
-        f"今日 調べた {f.get('researched', 0)}・重複で外した {f.get('duplicates', 0)}・営業先にしない {f.get('excluded', 0)}",
-        f"候補 Web向け {f.get('web_fit', 0)}・動画向け {f.get('video_fit', 0)}",
-        f"個別の文 作った {f.get('personalized', 0)}（レビュー不合格 {f.get('review_failed', 0)}・サイトに材料なし {f.get('no_facts', 0)}）",
-        f"送れると確認 {f.get('verified', 0)} → 実際に送った {f.get('sent', 0)}",
-        f"返信率 {rate(f.get('reply_rate'))}・興味あり率 {rate(f.get('interest_rate'))}・営業停止 {f.get('opt_out', 0)}",
+        f"今日 調べた {f.get('researched', 0)}・営業先にしない {f.get('excluded', 0)}（データ内の重複は全体で {f.get('duplicates', 0)} 件外してある）",
+        f"候補（業種とリンクからの推定）Web向け {f.get('web_fit', 0)}・動画向け {f.get('video_fit', 0)}",
+        f"送れると確認 {f.get('verified', 0)}",
+        f"個別の文 合格 {f.get('personalized', 0)}（Web {f.get('personal_web', 0)}・動画 {f.get('personal_video', 0)}）・レビュー不合格 {f.get('review_failed', 0)}・サイトに材料なし {f.get('no_facts', 0)}",
+        f"実際に送った {f.get('sent', 0)}・今日の営業停止 {f.get('opt_out', 0)}",
+        f"累計 返信率 {rate(f.get('reply_rate'))}・興味あり率 {rate(f.get('interest_rate'))}",
         f"送った：今日 {t.get('sent', 0)} / 上限 {t.get('cap', '-')}　合計 {status.get('sent_total', 0)}",
         f"返信 {status.get('replies', 0)}・興味あり {status.get('interested', 0)}・配信停止 {status.get('opt_out', 0)}",
         f"送ってOKと確認 {status.get('verified', 0)}・順番待ち {status.get('waiting', 0)}・作ったリール {status.get('reels', 0)}",

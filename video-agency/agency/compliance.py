@@ -96,7 +96,11 @@ def can_send(con, lead, cfg, sent_today, cap):
         return False, "このアドレスには送ったことがある"
     if not lead["generated_message"]:
         return False, "文がない"
-    if (json.loads(lead["generated_message"]).get("version") or 0) < 3:  # 2026-12-14〜 個別の文（レビュー済み）だけ送る
+    try:
+        v3 = int((json.loads(lead["generated_message"]) or {}).get("version") or 0) >= 3
+    except Exception:
+        v3 = False
+    if not v3:  # 2026-12-14〜 個別の文（レビュー済み）だけ送る
         return False, "個別の文がまだ（レビュー前）"
     if sent_today >= cap:
         return False, "今日の上限"

@@ -92,5 +92,47 @@ class Personal(unittest.TestCase):
         self.assertIn("実際に送った 0", txt)
 
 
+class ReviewFixes(unittest.TestCase):
+    def test_no_false_tech_claims(self):
+        h = '<html><head><meta name=viewport content="width=device-width"><title>x | 毎朝焼きたての天然酵母パン</title></head>' \
+            '<body><script>/* jQuery Copyright 2014 */</script><footer>© 2025</footer></body></html>'
+        p = profile.extract(h, "https://x.jp/", "x")  # http で登録されていても、最後の URL が https
+        self.assertTrue(p["mobile"])
+        self.assertEqual(p["year"], 2025)
+        self.assertEqual(profile.web_points(p), [])
+
+    def test_web_followup_is_about_web(self):
+        from agency import followup
+        con = db.connect(":memory:")
+        r = lead_row(con, sending_status="sent", reply_status="interested",
+                     generated_message=json.dumps({"subject": "s", "service": "web", "version": 3}))
+        plan = followup.plan(con)
+        self.assertIn("見本", plan[0][3])
+        self.assertNotIn("動画", plan[0][3])
+
+    def test_phrase_with_banned_word_is_ok(self):
+        h = '<title>x | 季節限定のいちごタルトが人気です</title> instagram.com/x'
+        p = profile.extract(h, "https://x.jp", "x")
+        lead = {"dedup_key": "k", "company_name": "株式会社エックス", "industry": "Desserts", "town": "Shibuya"}
+        m = messages_ja.build(lead, p, profile.web_points(p), profile.video_points(p))
+        ok, why = review.check(m, lead, p, [])
+        self.assertTrue(ok, why)
+        self.assertNotIn("株式会社", m["email"])
+        self.assertNotIn("Shibuyaのお店", m["email"])
+
+    def test_fetch_fail_gives_up_after_3(self):
+        con = db.connect(":memory:")
+        lead_row(con)
+        for _ in range(4):
+            research.personalize(con, lambda url: None)
+        self.assertEqual(con.execute("SELECT COUNT(*) FROM events WHERE kind='profile_failed'").fetchone()[0], 3)
+
+    def test_bad_json_does_not_crash(self):
+        con = db.connect(":memory:")
+        r = lead_row(con, generated_message="not json")
+        self.assertFalse(compliance.can_send(con, r, {"SENDER_NAME": "n", "SENDER_ADDRESS": "a", "SENDER_EMAIL": "s@x.jp", "GMAIL_USER": "s"}, 0, 9)[0])
+        research.personalize(con, lambda url: HTML)
+
+
 if __name__ == "__main__":
     unittest.main()

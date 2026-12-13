@@ -103,32 +103,48 @@ def make_messages(con, limit=DAILY_LIMIT, country=None):
     return made
 
 
-def personalize(con, fetch, limit=60, budget_s=600):
+def _version(gm):
+    try:
+        return int((json.loads(gm or "{}") or {}).get("version") or 0)
+    except Exception:
+        return 0
+
+
+def personalize(con, fetch, limit=60, budget_s=600, browser=None, browser_max=10):
     """送っていいと確かめたお店（published_verified）だけ、サイトのトップを読んで v3 の個別の文を作り、
     レビュー（review.check）に通ったものだけ送れる文にする。落ちたら言い回しを変えて3回まで。だめなら送らない。
-    元の generated_message（SNS 用の open/offer）は残して、email・subject を v3 で上書きする。"""
+    元の generated_message（SNS 用の open/offer）は残して、email・subject を v3 で上書きする。
+    fetch(url) は html か (html, 最後の URL)。読めなかったお店は3回でやめる（同じお店で毎晩の枠を埋めない）。"""
     import time
     from . import profile, messages_ja, review
     prev = [r[0] for r in con.execute("SELECT body FROM sends WHERE IFNULL(body,'')!=''")]
-    rows = con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_permission_status='published_verified'
+    rows = [r for r in con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_permission_status='published_verified'
                           AND sending_status='not_sent' AND opt_out_status=0
-                          AND IFNULL(json_extract(generated_message, '$.version'), 0) < 3
-                          AND IFNULL(notes,'') NOT LIKE '%[個別文NG]%'
-                          ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
-    out, t0 = {"made": 0, "review_failed": 0, "no_facts": 0, "fetch_failed": 0}, time.time()
+                          AND IFNULL(notes,'') NOT LIKE '%[個別文NG]%' AND IFNULL(notes,'') NOT LIKE '%[サイト読めず3]%'
+                          ORDER BY priority_score DESC""").fetchall() if _version(r["generated_message"]) < 3][:limit]
+    out, t0, left = {"made": 0, "review_failed": 0, "no_facts": 0, "fetch_failed": 0}, time.time(), [browser_max]
     for r in rows:
         if time.time() - t0 > budget_s:
             break
         lead = dict(r)
-        url = r["website"] if "://" in (r["website"] or "") else "https://" + (r["website"] or "")
-        html = fetch(url) if r["website"] else None
+        site = r["website"] or ""
+        url = site if "://" in site else "https://" + site
+        got = fetch(url) if site else None
+        via_browser = False
+        if not got and site and browser and left[0] > 0:  # JavaScript で中身を出すサイト
+            left[0] -= 1
+            got, via_browser = browser(url), True
+        html, final = (got if isinstance(got, tuple) else (got, url)) if got else (None, url)
         if not html:
             out["fetch_failed"] += 1
+            n = 1 + sum(f"[サイト読めず{i}]" in (r["notes"] or "") for i in (1, 2))
+            con.execute("UPDATE leads SET notes=TRIM(IFNULL(notes,'') || ' ' || ?) WHERE id=?", (f"[サイト読めず{n}]", r["id"]))
             db.log(con, r["id"], "profile_failed", "")
             continue
-        prof = profile.extract(html, url, r["company_name"])
+        prof = profile.extract(html, final, r["company_name"])
+        if via_browser:  # ブラウザは body だけ・最後の URL もわからない → スマホ設定と https のことは書かない
+            prof["unsure_tech"] = True
         con.execute("UPDATE leads SET profile=? WHERE id=?", (json.dumps(prof, ensure_ascii=False), r["id"]))
-        fit = (json.loads(r["score_detail"] or "{}").get("fit") or {})
         msg, why = None, ["個別の文を作れる情報がサイトになかった"]
         for salt in ("", "#2", "#3"):
             m = messages_ja.build(lead, prof, profile.web_points(prof), profile.video_points(prof), salt=salt)
@@ -139,7 +155,10 @@ def personalize(con, fetch, limit=60, budget_s=600):
                 msg = m
                 break
         if msg:
-            base = json.loads(r["generated_message"] or "{}")
+            try:
+                base = json.loads(r["generated_message"] or "{}") or {}
+            except Exception:
+                base = {}
             base.update(msg)
             con.execute("UPDATE leads SET generated_message=? WHERE id=?", (json.dumps(base, ensure_ascii=False), r["id"]))
             db.log(con, r["id"], "personalized", msg["service"])
@@ -186,13 +205,19 @@ def verify_emails(con, fetch, limit=DAILY_LIMIT, budget_s=1500, browser=None, br
 
 def http_fetch(url, timeout=8):
     """お店のサイトを1ページ読む（失敗は None）。名乗りは一般的な名前にする。"""
+    got = http_fetch_final(url, timeout)
+    return got[0] if got else None
+
+
+def http_fetch_final(url, timeout=8):
+    """(html, リダイレクトのあとの URL) か None。https かどうかは最後の URL で決める（http→https の転送で間違えないように）。"""
     import urllib.request
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; site-check)"})
         with urllib.request.urlopen(req, timeout=timeout) as res:
             if "html" not in (res.headers.get("Content-Type") or ""):
                 return None
-            return res.read(600_000).decode(res.headers.get_content_charset() or "utf-8", errors="ignore")
+            return res.read(600_000).decode(res.headers.get_content_charset() or "utf-8", errors="ignore"), res.geturl()
     except Exception:
         return None
 

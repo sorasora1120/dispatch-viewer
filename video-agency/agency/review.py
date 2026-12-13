@@ -2,6 +2,8 @@
 Claude（チャット）が毎回のレポートの文を読んで、決まりを直していく（docs/company-os.md）。"""
 import re
 
+from .messages_ja import OPTOUT, SIGN  # 止め方と署名は毎回同じでないといけないので、似ているかを比べる時は外す
+
 BANNED = ["いかがでしょうか", "させていただきますでしょうか", "ぜひともご検討", "貴社", "御社", "弊社", "幸いです", "爆伸び", "必ず", "絶対",
           "今だけ", "限定", "先着", "100%", "保証", "売上アップ", "集客アップ", "革新的", "最先端", "シームレス", "包括的", "最大化",
           "実績多数", "プロが", "素晴らしい", "魅力的", "唯一無二", "圧倒的", "ワクワク", "〜", "!!", "！！"]
@@ -24,16 +26,17 @@ def check(msg, lead, prof, previous_bodies, fit_service=None, threshold=0.62):
     body = msg.get("email", "")
     if not msg.get("facts", {}).get("phrase") or msg["facts"]["phrase"] not in body:
         why.append("お店のサイトの言葉が入っていない")
-    if prof and msg["facts"]["phrase"] not in " ".join([prof.get("title", ""), prof.get("desc", ""), prof.get("phrase", "")]):
+    if prof and msg["facts"]["phrase"] not in (prof.get("phrase_src") or ""):  # 引用はサイトの元の文にそのままあること
         why.append("引用がサイトの言葉と合わない")
     if "連絡" not in body and "メール" not in body:
         why.append("連絡した理由がない")
     if "高校生" not in body or "実績" not in body:
         why.append("本人（高校生）であることと、実績が少ないことが書かれていない")
-    hit = [w for w in BANNED if w in body]
+    own = body.replace(msg.get("facts", {}).get("phrase") or "\0", "")  # お店の言葉は検査しない（引用なので）
+    hit = [w for w in BANNED if w in own]
     if hit:
         why.append("AI・営業っぽい言い回し：" + "、".join(hit))
-    if CLAIMS.search(body):
+    if CLAIMS.search(own):
         why.append("数字の実績・成果を書いている")
     n = len(re.sub(r"\s", "", body))
     if not 220 <= n <= 620:
@@ -45,10 +48,10 @@ def check(msg, lead, prof, previous_bodies, fit_service=None, threshold=0.62):
             why.append("Web と動画を両方すすめている")
     if fit_service and msg.get("service") != fit_service:
         why.append(f"適合度は {fit_service} なのに {msg.get('service')} を提案")
-    if "不要" not in body:
+    if OPTOUT not in body:
         why.append("止め方（不要と返信）がない")
-    from .messages_ja import OPTOUT, SIGN  # 止め方と署名は毎回同じでないといけないので、比べる時は外す
-    strip = lambda t: t.replace(lead["company_name"][:24], "").replace(msg["facts"]["phrase"], "").replace(OPTOUT, "").replace(SIGN, "")
+    from .messages_ja import _name
+    strip = lambda t: t.replace(_name(lead["company_name"]), "").replace(msg["facts"]["phrase"], "").replace(OPTOUT, "").replace(SIGN, "")
     top = max((similarity(strip(body), strip(p)) for p in previous_bodies), default=0)
     if top >= threshold:
         why.append(f"前に送った文と似すぎ（{top:.2f}）")

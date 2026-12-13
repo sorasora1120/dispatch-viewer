@@ -31,7 +31,7 @@ def build(con, send=None):
     funnel = {  # 今日（UTC の日付）の数。調べた数・送れると確かめた数・送った数は別々に数える
         "researched": ev("researched"), "duplicates": s.get("duplicates", 0), "excluded": ev("excluded"),
         "web_fit": web, "video_fit": vid, "verified": ev("verified", "published_verified%"),
-        "personalized": ev("personalized"), "review_failed": ev("review_failed"), "no_facts": ev("no_facts"),
+        "personalized": ev("personalized"), "personal_web": ev("personalized", "web"), "personal_video": ev("personalized", "video"), "review_failed": ev("review_failed"), "no_facts": ev("no_facts"),
         "sent": ev("sent"), "opt_out": ev("reply", "opt_out"),
         "reply_rate": round(100 * replied / sent_total, 1) if sent_total else None,
         "interest_rate": round(100 * interested / sent_total, 1) if sent_total else None,
