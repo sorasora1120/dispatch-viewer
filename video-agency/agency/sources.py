@@ -83,3 +83,28 @@ def jp_to_lead(x, area="shibuya"):
         lead["contact_permission_status"] = "published_address"
         lead["permission_source"] = f"Overture Maps {os.getenv('OVERTURE_RELEASE', '2026-11-18.0')} place {x.get('id', '')}（元はお店自身が登録したページ）"
     return lead
+
+
+# ---- ほかのセッション・ほかの道具で調べたリストを入れる（2026-12-13〜）----
+CSV_COLUMNS = ["company_name", "industry", "country", "language", "website", "email", "email_source_url",
+               "instagram", "facebook", "x", "tiktok", "youtube", "line", "contact_form", "phone", "town", "source"]
+
+
+def csv_to_lead(x):
+    """CSV の1行 → lead。メールは email_source_url（お店が自分で載せていたページ）があっても、送る前に必ずサイトで確かめる。"""
+    g = lambda k: (x.get(k) or "").strip()
+    social = " ".join(g(k) for k in ("instagram", "facebook", "x", "tiktok", "youtube", "line") if g(k))
+    email = g("email").lower()
+    country = (g("country") or "JP").upper()
+    lead = {
+        "dedup_key": ("jp:" if country == "JP" else "") + (email or dedup_key(g("company_name"), g("phone"), g("town"))),
+        "company_name": g("company_name"), "industry": g("industry"), "website": g("website"), "social_media_url": social,
+        "contact_email": email, "country": country, "language": g("language") or ("ja" if country == "JP" else "en"),
+        "lead_source": g("source") or "csv", "platform": "email" if email else ("instagram" if g("instagram") else ""),
+        "phone": g("phone"), "town": g("town"),
+        "raw": json.dumps({"k": 0.8, "pu": "2026-11", "pq": "", "contact_form": g("contact_form")}, ensure_ascii=False),
+    }
+    if email and country == "JP":
+        lead["contact_permission_status"] = "published_address"
+        lead["permission_source"] = g("email_source_url") or "CSV（どこで公表されていたか不明）"
+    return lead

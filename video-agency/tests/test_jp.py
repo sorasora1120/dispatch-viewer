@@ -71,6 +71,15 @@ class JP(unittest.TestCase):
         self.assertEqual((c["GMAIL_APP_PASSWORD"], c["SENDER_EMAIL"], c["AGENCY_DAILY_CAP"], c["AGENCY_SEND"]), ("abcdefghijklmnop", "a@gmail.com", "10", ""))
         self.assertTrue(compliance.sender_ok(c))
 
+    def test_csv_import(self):
+        rows = [{"company_name": "カフェC", "email": "C@cafe.example", "website": "https://cafe.example", "instagram": "https://instagram.com/c",
+                 "industry": "Café", "email_source_url": "https://cafe.example/contact"},
+                {"company_name": "カフェC", "email": "c@cafe.example"}]
+        r = research.import_leads(self.con, rows, sources.csv_to_lead)
+        self.assertEqual((r["added"], r["duplicates"]), (1, 1))
+        row = self.con.execute("SELECT contact_email, contact_permission_status, country FROM leads").fetchone()
+        self.assertEqual(tuple(row), ("c@cafe.example", "published_address", "JP"))
+
     def test_dry_run(self):
         self.load([jp("A", "a@shop.example")])
         research.verify_emails(self.con, lambda u: "a@shop.example")

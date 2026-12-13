@@ -1,6 +1,7 @@
 """使い方（video-agency/ で）:
   python3 -m agency daily        取り込み → 50件調査 → レポート（reports/日付.md）→ out/leads.csv
   python3 -m agency messages     調べたお店に営業文を作る（送らない）
+  python3 -m agency import-csv F ほかで調べたリスト（CSV）を入れる
   python3 -m agency import       候補の取り込みだけ
   python3 -m agency report       今日のレポートを表示
   python3 -m agency optout KEY   配信停止（KEY は tel:5195551234 など。DB の dedup_key）
@@ -81,6 +82,11 @@ def main(argv):
             sender.report_to_self(cfg, text)
         if login_error:
             sys.exit(login_error)
+    elif cmd == "import-csv" and len(argv) > 1:
+        # ほかで調べたリスト（列は sources.CSV_COLUMNS）。重複・配信停止は入れない
+        from . import sources
+        rows = list(csv.DictReader(open(argv[1], encoding="utf-8-sig")))
+        print("import:", research.import_leads(con, rows, sources.csv_to_lead))
     elif cmd == "report":
         print(report.daily(con))
     elif cmd == "optout" and len(argv) > 1:
