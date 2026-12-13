@@ -197,6 +197,7 @@ let tab = "today", cat = "すべて", grp = "dm", hshop = "", fbf = "all";
 const META = k => !k.startsWith("__");
 const entries = () => Object.entries(st).filter(([k]) => META(k));
 const sentDay = x => { const l = (x.log || []).find(t => /あいさつDM|最初のDM/.test(t)); return l ? l.slice(0, 10) : (x.start || ""); };
+let chkSeen = new Set();
 function chkList() { return SHOPS.filter(z => { const x = st[keyOf(z)]; return x && !x.stop && !x.rep && !x.okSent && (x.step || 0) >= 1; }).sort((a, b) => sentDay(st[keyOf(a)]).localeCompare(sentDay(st[keyOf(b)]))); }
 function statusLine(x) {
   if (x.stop) return "やめた";
@@ -279,13 +280,14 @@ function draw() {
       + (hshop && st[hshop] && st[hshop].note ? `<div class="card" style="margin-top:10px"><b>メモ</b><div class="mute" style="white-space:pre-wrap">${esc(st[hshop].note)}</div></div>` : "")
       || `<div class="card mute" style="text-align:center">まだ履歴はありません</div>`;
   } else if (tab === "chk") {
-    // 12/10「Couldn't send（送れなかった）のがあるかも、探してリストに」→ Facebook の中は見られないので、送ったことになってて返事がないお店を並べて、1つずつ Facebook で確かめてもらう
-    const C = chkList();
-    html = `<div class="card" style="font-size:14px">Facebook で送ったことになってて、まだ返事がないお店 <b>${C.length}</b> 店。<br>1つずつ「Facebook で見る」→ 会話に赤い「Couldn't send」が出てたら「❌ 送れてなかった」を押す（今日やることに戻る）。ちゃんと送れてたら「✅ 届いてた」。</div>`
-      + (C.map(z => { const k = keyOf(z), x = st[k], sent = sentDay(x);
-        return `<div class="shop" data-k="${esc(k)}"><h3>${esc(z.n)}</h3><div class="meta">${esc(z.c)} · ${esc(z.t)} · 送った日 ${esc(sent)}${x.fail ? ` · 前にも送れなかった ${x.fail}回` : ""}</div>
-          <div class="btns">${z.fb ? `<a class="fb" href="${esc(z.fb)}" target="_blank" rel="noopener">Facebook で見る</a>` : `<a href="sms:${esc(z.p)}">SMS を見る</a>`}<button data-a="okSent">✅ 届いてた</button><button data-a="failSent">❌ 送れてなかった</button></div></div>`; }).join("")
-      || `<div class="card mute" style="text-align:center">確かめるお店はもうないよ 🎉</div>`);
+    // 12/13「送れなかったやつはチャットにない。チャットにないのを探して照らし合わせればいい、スクショはだるい」
+    // → Facebook のメッセージ一覧と同じ新しい順に並べて、チャットにあったお店をタップ。最後に「残りは全部送れてなかった」
+    const C = chkList().reverse(), seen = C.filter(z => chkSeen.has(keyOf(z))).length;
+    html = `<div class="card" style="font-size:14px"><b>送れたか確かめる</b>（${C.length}店）<br>① Facebook の「メッセージ」の一覧を開く（新しい順）<br>② 下のリストと見比べて、<b>一覧にあったお店をタップ</b>して ✅ にする<br>③ 終わったら一番下のボタン → ✅ じゃないお店は「送れてなかった」になって、今日やることに戻る</div>`
+      + (C.length ? C.map(z => { const k = keyOf(z), on = chkSeen.has(k);
+        return `<div class="shop chkrow" data-k="${esc(k)}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px${on ? ";background:#dff3e6" : ""}"><button data-a="chkTog" style="font-size:20px;border:0;background:none;padding:0">${on ? "✅" : "⬜️"}</button><div style="flex:1" data-a="chkTog"><b style="font-size:15px">${esc(z.n)}</b><div class="meta">${esc(sentDay(st[k]).slice(5).replace("-", "/"))} に送った · ${esc(z.t)}</div></div></div>`; }).join("")
+        + `<div class="btns" style="justify-content:center;margin-top:12px"><button class="pri" id="chkDone">終わった：✅ ${seen}店は届いてた、残り ${C.length - seen}店は送れてなかった</button></div>`
+      : `<div class="card mute" style="text-align:center">確かめるお店はもうないよ 🎉</div>`);
   } else if (tab === "going") {
     // 2026-12-04「あいさつDM済みと、何もしてないのと、ほかを分けて見れるように。履歴は残して」
     const G = { rep: x => x.rep && !x.stop, dm: x => !x.rep && !x.stop && x.step >= 1, none: x => !x.stop && !x.rep && x.step < 1, stop: x => !!x.stop };
@@ -337,6 +339,11 @@ $("list").addEventListener("click", e => {
   const gb = e.target.closest("[data-grp]"); if (gb) { grp = gb.dataset.grp; draw(); return; }
   const cb = e.target.closest("[data-cat]"); if (cb) { cat = cb.dataset.cat; shown = 40; draw(); return; }
   const tb = e.target.closest("#list [data-t]"); if (tb) { town = tb.dataset.t; me.fbTown = town; saveMe(); shown = 40; draw(); return; }
+  if (e.target.id === "chkDone") { const C = chkList(); let ng = 0;
+    if (!confirm("✅ じゃないお店 " + C.filter(z => !chkSeen.has(keyOf(z))).length + " 店を「送れてなかった」にして、今日やることに戻す？")) return;
+    C.forEach(z => { const k = keyOf(z), x = st[k]; if (chkSeen.has(k)) { x.okSent = today(); x.log = (x.log || []).concat(stamp() + " 届いてたのを確認"); }
+      else { ng++; x.fail = (x.fail || 0) + 1; x.step = 0; x.next = today(); delete x.sentV; x.log = (x.log || []).concat(stamp() + " 送れてなかった → もう一度送る"); } });
+    chkSeen = new Set(); save(); toast(ng + "店を今日やることに戻した"); draw(); return; }
   if (e.target.id === "moreAll") { shown += 40; draw(); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const k = b.closest(".shop").dataset.k, s = SHOPS.find(z => keyOf(z) === k), a = b.dataset.a;
@@ -347,6 +354,7 @@ $("list").addEventListener("click", e => {
     if (ig) window.open(igUrl(s), "_blank"); else location.href = "sms:" + s.p + "?&body=" + encodeURIComponent(t);
     x.v = v; x.via = ig ? "ig" : "sms"; advance(k, s, true); x.log[x.log.length - 1] += ig ? "（Instagram）" : "（SMS）"; save(); setTimeout(draw, 300); return; }
   if (a === "cprep") { const t = REPLIES[+b.dataset.i].m(s); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした！"), () => prompt("コピーしてね", t)); return; }
+  if (a === "chkTog") { chkSeen.has(k) ? chkSeen.delete(k) : chkSeen.add(k); draw(); return; }
   if (a === "okSent") { const x = st[k]; x.okSent = today(); x.log = (x.log || []).concat(stamp() + " 届いてたのを確認"); save(); draw(); return; }
   if (a === "failSent") { const x = st[k]; x.fail = (x.fail || 0) + 1; x.step = 0; x.next = today(); delete x.sentV; x.log = (x.log || []).concat(stamp() + " 送れてなかった → もう一度送る"); save(); toast("今日やることに戻した"); draw(); return; }
   if (a === "flag") { const x = st[k], f = b.dataset.flag, L = { web: "Web に興味あり", sample: "見本を作った", job: "仕事になった" }; if (x[f]) { delete x[f]; x.log = (x.log || []).concat(stamp() + " " + L[f] + "（取り消し）"); } else { x[f] = today(); x.log = (x.log || []).concat(stamp() + " " + L[f]); toast(f === "job" ? "おめでとう！🎉" : "記録した"); } save(); draw(); return; }
