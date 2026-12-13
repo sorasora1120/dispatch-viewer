@@ -6,6 +6,7 @@
   - 送信者の名前・住所・連絡先がそろっている（法第4条の表示）
   - 1日の上限以内・送信エラーが続いていない
 わからない時は送らない。"""
+import json
 import re
 
 REFUSE = re.compile(r"(広告|営業|勧誘|宣伝|セールス)[^。\n]{0,20}(メール|ご連絡|お問い合わせ)?[^。\n]{0,10}(お断り|ご遠慮|拒否|禁止|送らないで)|"
@@ -95,6 +96,8 @@ def can_send(con, lead, cfg, sent_today, cap):
         return False, "このアドレスには送ったことがある"
     if not lead["generated_message"]:
         return False, "文がない"
+    if (json.loads(lead["generated_message"]).get("version") or 0) < 3:  # 2026-12-14〜 個別の文（レビュー済み）だけ送る
+        return False, "個別の文がまだ（レビュー前）"
     if sent_today >= cap:
         return False, "今日の上限"
     return True, ""

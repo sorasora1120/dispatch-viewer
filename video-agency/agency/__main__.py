@@ -44,12 +44,16 @@ def main(argv):
     elif cmd == "jp":
         # 日本：取り込み → 調査 → 文 → サイトで送信許可を確かめる → 送る（AGENCY_SEND=1 の時だけ）→ 返信 → レポート
         from . import sender, sources, mailbox
+        dups = 0
         for area in (argv[1:] or ["shibuya"]):  # エリアをいくつでも（データは data/jp_<エリア>.json）
             if os.path.exists(os.path.join(HERE, "data", f"jp_{area}.json")):
-                print("import", area, research.import_leads(con, sources.load_jp(area), lambda x, a=area: sources.jp_to_lead(x, a)))
+                shops = sources.load_jp(area)
+                dups += len(shops) - len({sources.jp_to_lead(x, area)["dedup_key"] for x in shops})  # データの中の同じお店
+                print("import", area, research.import_leads(con, shops, lambda x, a=area: sources.jp_to_lead(x, a)))
         print("researched:", len(research.run_daily(con, country="JP")))
         print("messages:", len(research.make_messages(con, country="JP")))
         print("verified:", research.verify_emails(con, research.http_fetch, limit=100, browser=research.browser_fetch)); research.browser_close()
+        print("personalized:", research.personalize(con, research.http_fetch))
         print("sends backfilled:", db.backfill_sends(con))
         cfg = sender.config()
         login_error = ""
@@ -78,6 +82,7 @@ def main(argv):
         if login_error or paused:
             cfg = dict(cfg, AGENCY_SEND="")
         res = sender.run(con, cfg)
+        res["duplicates"] = dups
         if paused:
             res["stopped"] = "一時停止中（video-agency/PAUSED）：" + open(os.path.join(HERE, "PAUSED"), encoding="utf-8").read().strip()[:120]
         if login_error:

@@ -62,6 +62,9 @@ def connect(path):
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(leads)")}
+    if "profile" not in cols:  # 2026-12-14 お店のサイトから拾ったこと（個別の文用）
+        con.execute("ALTER TABLE leads ADD COLUMN profile TEXT")
     return con
 
 

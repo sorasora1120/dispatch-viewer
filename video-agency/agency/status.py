@@ -16,7 +16,28 @@ def build(con, send=None):
     hot = [dict(r) for r in con.execute("""SELECT company_name AS n, industry AS c, town AS t, last_contact_date AS d FROM leads
                                            WHERE reply_status='interested' ORDER BY last_contact_date DESC LIMIT 20""")]
     s = send or {}
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    ev = lambda k, like="%": q("SELECT COUNT(*) FROM events WHERE kind=? AND substr(at,1,10)=? AND detail LIKE ?", k, today, like)
+    web = vid = 0
+    for (d,) in con.execute("""SELECT l.score_detail FROM events e JOIN leads l ON l.id=e.lead_id
+                               WHERE e.kind='researched' AND substr(e.at,1,10)=?""", (today,)):
+        f = (json.loads(d or "{}").get("fit") or {})
+        w, v = (f.get("web") or {}).get("score", 0), (f.get("video") or {}).get("score", 0)
+        if max(w, v) >= 50:
+            web, vid = web + (w > v), vid + (v >= w)
+    sent_total = q("SELECT COUNT(*) FROM events WHERE kind='sent'")
+    replied = q("SELECT COUNT(*) FROM leads WHERE reply_status!='none' AND sending_status!='not_sent'")
+    interested = q("SELECT COUNT(*) FROM leads WHERE reply_status='interested'")
+    funnel = {  # 今日（UTC の日付）の数。調べた数・送れると確かめた数・送った数は別々に数える
+        "researched": ev("researched"), "duplicates": s.get("duplicates", 0), "excluded": ev("excluded"),
+        "web_fit": web, "video_fit": vid, "verified": ev("verified", "published_verified%"),
+        "personalized": ev("personalized"), "review_failed": ev("review_failed"), "no_facts": ev("no_facts"),
+        "sent": ev("sent"), "opt_out": ev("reply", "opt_out"),
+        "reply_rate": round(100 * replied / sent_total, 1) if sent_total else None,
+        "interest_rate": round(100 * interested / sent_total, 1) if sent_total else None,
+    }
     return {
+        "funnel": funnel,
         "updated": datetime.now(JST).strftime("%Y-%m-%d %H:%M"),
         "leads": q("SELECT COUNT(*) FROM leads WHERE country='JP'"),
         "researched": q("SELECT COUNT(*) FROM leads WHERE country='JP' AND researched_at IS NOT NULL"),

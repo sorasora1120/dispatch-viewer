@@ -32,7 +32,7 @@ class Clips(unittest.TestCase):
     def test_reel_made_once_and_links(self):
         con = db.connect(":memory:")
         research.import_leads(con, [jp("A", "a@shop.example")], sources.jp_to_lead)
-        research.run_daily(con, country="JP"); research.make_messages(con, country="JP")
+        research.run_daily(con, country="JP"); research.make_messages(con, country="JP"); con.execute("""UPDATE leads SET generated_message=json_set(generated_message, '$.version', 3) WHERE generated_message IS NOT NULL""")
         research.verify_emails(con, lambda u: "a@shop.example")
         sender.run(con, dict(CFG, AGENCY_DAILY_CAP="9"), smtp_factory=FakeSMTP)
         con.execute("UPDATE leads SET reply_status='interested'"); con.commit()

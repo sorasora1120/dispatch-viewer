@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from . import db, score, sources
 
 DAILY_LIMIT = 50
+JP_DAILY = 120  # 2026-12-14〜 日本は1日100件以上調べる（送る数とは別）
 
 
 def import_leads(con, shops=None, to_lead=None):
@@ -55,7 +56,7 @@ def _excluded(con, r):
 
 def run_daily(con, limit=DAILY_LIMIT, now=None, country=None):
     """まだ調べていない候補を最大 limit 件調べる。優先度は全件ぶん付けてから高い順に選ぶ。"""
-    limit = min(limit, DAILY_LIMIT)
+    limit = min(limit, JP_DAILY if country == "JP" else DAILY_LIMIT)
     now = now or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     rows = con.execute("SELECT * FROM leads WHERE researched_at IS NULL AND opt_out_status = 0 AND (? IS NULL OR country = ?)", (country, country)).fetchall()
     rows = [r for r in rows if not _excluded(con, r)]  # ブランド・大企業・チェーンは調べない（理由は残す）
@@ -100,6 +101,57 @@ def make_messages(con, limit=DAILY_LIMIT, country=None):
         made.append(r["company_name"])
     con.commit()
     return made
+
+
+def personalize(con, fetch, limit=60, budget_s=600):
+    """送っていいと確かめたお店（published_verified）だけ、サイトのトップを読んで v3 の個別の文を作り、
+    レビュー（review.check）に通ったものだけ送れる文にする。落ちたら言い回しを変えて3回まで。だめなら送らない。
+    元の generated_message（SNS 用の open/offer）は残して、email・subject を v3 で上書きする。"""
+    import time
+    from . import profile, messages_ja, review
+    prev = [r[0] for r in con.execute("SELECT body FROM sends WHERE IFNULL(body,'')!=''")]
+    rows = con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_permission_status='published_verified'
+                          AND sending_status='not_sent' AND opt_out_status=0
+                          AND IFNULL(json_extract(generated_message, '$.version'), 0) < 3
+                          AND IFNULL(notes,'') NOT LIKE '%[個別文NG]%'
+                          ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
+    out, t0 = {"made": 0, "review_failed": 0, "no_facts": 0, "fetch_failed": 0}, time.time()
+    for r in rows:
+        if time.time() - t0 > budget_s:
+            break
+        lead = dict(r)
+        url = r["website"] if "://" in (r["website"] or "") else "https://" + (r["website"] or "")
+        html = fetch(url) if r["website"] else None
+        if not html:
+            out["fetch_failed"] += 1
+            db.log(con, r["id"], "profile_failed", "")
+            continue
+        prof = profile.extract(html, url, r["company_name"])
+        con.execute("UPDATE leads SET profile=? WHERE id=?", (json.dumps(prof, ensure_ascii=False), r["id"]))
+        fit = (json.loads(r["score_detail"] or "{}").get("fit") or {})
+        msg, why = None, ["個別の文を作れる情報がサイトになかった"]
+        for salt in ("", "#2", "#3"):
+            m = messages_ja.build(lead, prof, profile.web_points(prof), profile.video_points(prof), salt=salt)
+            if not m:
+                break
+            ok, why = review.check(m, lead, prof, prev)
+            if ok:
+                msg = m
+                break
+        if msg:
+            base = json.loads(r["generated_message"] or "{}")
+            base.update(msg)
+            con.execute("UPDATE leads SET generated_message=? WHERE id=?", (json.dumps(base, ensure_ascii=False), r["id"]))
+            db.log(con, r["id"], "personalized", msg["service"])
+            prev.append(msg["email"])
+            out["made"] += 1
+        else:
+            key = "no_facts" if why == ["個別の文を作れる情報がサイトになかった"] else "review_failed"
+            out[key] += 1
+            con.execute("UPDATE leads SET notes=TRIM(IFNULL(notes,'') || ' [個別文NG] ' || ?) WHERE id=?", ("／".join(why), r["id"]))
+            db.log(con, r["id"], key, "／".join(why))
+    con.commit()
+    return out
 
 
 def verify_emails(con, fetch, limit=DAILY_LIMIT, budget_s=1500, browser=None, browser_max=15):
