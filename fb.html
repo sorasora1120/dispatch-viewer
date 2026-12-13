@@ -192,11 +192,28 @@ function addNew(n) {
   save(); return pick.length;
 }
 // 12/12「初回DM送るのなくなった？」→ 1週間後の「返事は来た？」が上にたまって初回DMが下に埋もれていたので、初回DMを上に
-function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => (st[keyOf(a)].step || 0) - (st[keyOf(b)].step || 0)); }
+function list() { return SHOPS.filter(s => due(st[keyOf(s)])).sort((a, b) => ((st[keyOf(a)].step || 0) - (st[keyOf(b)].step || 0)) || ((st[keyOf(b)].fail || 0) - (st[keyOf(a)].fail || 0))); }  // 送れてなかったお店を先に
 let tab = "today", cat = "すべて", grp = "dm", hshop = "", fbf = "all";
 const META = k => !k.startsWith("__");
 const entries = () => Object.entries(st).filter(([k]) => META(k));
 const sentDay = x => { const l = (x.log || []).find(t => /あいさつDM|最初のDM/.test(t)); return l ? l.slice(0, 10) : (x.start || ""); };
+// 12/13「お前がやるんだよ、極力触りたくない」→ Sora の Facebook のデータ（メッセージ、12/12 にダウンロード）で、チャットがあるお店を Claude が調べて入れた。
+// 開いた時に1回だけ自動で照らし合わせる：チャットがあれば「届いてた」、送ったことになってるのにチャットがなければ「送れてなかった」→ 今日やることに戻す。
+// アプリの外で送ってたお店（チャットはあるのにアプリでは始めてない）は「送った」にして、新しいお店として選ばれないように。メッセージの中身は入れない（公開リポジトリなので）
+const FBCHATS_AT = "2026-12-12", FBCHATS = /*CHATS*/[{"k":"Ikram Kebab Turkish & Mediterranean Cuisine@42.2420,-83.1016","d":"2026-12-04","r":0},{"k":"Phat Albert Wok & Grill@42.2419,-83.1015","d":"2026-12-04","r":0},{"k":"LaSalle Collective@42.2418,-83.1010","d":"2026-12-03","r":1},{"k":"Salon 805@42.2393,-83.1012","d":"2026-12-04","r":0},{"k":"Mary's Mindful BakeHouse@42.2393,-83.1013","d":"2026-12-04","r":0},{"k":"Vintage & Vinyl Records  est. 2010@42.2388,-83.1016","d":"2026-12-03","r":4},{"k":"Sud Puppy Dog Grooming Ltd@42.2371,-83.1021","d":"2026-12-04","r":2},{"k":"Elements - Nails and beauty salon@42.2326,-83.1027","d":"2026-11-11","r":1},{"k":"Sir Cedric's@42.2290,-83.1031","d":"2026-11-11","r":0},{"k":"Sunset Ice Cream & Gifts@42.2270,-83.1017","d":"2026-12-03","r":0},{"k":"LaSalle Studios@42.2393,-83.0480","d":"2026-12-03","r":1},{"k":"McLeod Bros Body Shop@42.2328,-83.0625","d":"2026-12-03","r":0},{"k":"Phillip's Nails and Spa@42.2478,-83.0597","d":"2026-12-04","r":0},{"k":"Magic Comb@42.2477,-83.0602","d":"2026-12-04","r":4},{"k":"Real Nails & Spa@42.2487,-83.0620","d":"2026-12-04","r":0},{"k":"Ashtons dairy bar@42.2505,-83.0362","d":"2026-12-04","r":0},{"k":"Curtis Restaurant@42.2537,-83.0239","d":"2026-12-04","r":0},{"k":"Windsor Tattoo and Supply@42.2581,-82.9961","d":"2026-12-04","r":0},{"k":"Prestige Barbershop@42.2581,-82.9959","d":"2026-12-04","r":0},{"k":"Nails and Co@42.2581,-82.9959","d":"2026-12-04","r":0},{"k":"Nizam barber shop@42.2364,-82.9918","d":"2026-12-04","r":0},{"k":"Silver Tee Indoor Golf@42.2316,-82.9775","d":"2026-12-04","r":5},{"k":"Singhar Salon@42.2440,-82.9754","d":"2026-12-04","r":0},{"k":"Na Beauty Nails & Spa@42.2568,-82.9685","d":"2026-12-06","r":0},{"k":"Ellisa Beauty Boutique@42.2597,-82.9675","d":"2026-12-06","r":0},{"k":"Bokafe@42.2539,-82.9604","d":"2026-12-03","r":2},{"k":"Fringe Theory@42.2045,-82.8766","d":"2026-12-06","r":2},{"k":"Elaine's Garden Market@42.2576,-82.9126","d":"2026-12-04","r":0},{"k":"Scruffy To Fluffy@42.2659,-83.0596","d":"2026-12-04","r":0},{"k":"The Red Place@42.2666,-83.0375","d":"2026-12-04","r":0},{"k":"Biryani Palace and Grill@42.2671,-83.0266","d":"2026-12-06","r":1},{"k":"Bubbles and Cream@42.2676,-83.0264","d":"2026-12-06","r":0},{"k":"Meraki Hair Boutique@42.2680,-83.0257","d":"2026-12-06","r":2},{"k":"Medel Brothers Quality Meats@42.2682,-83.0254","d":"2026-12-06","r":0},{"k":"Mama's Meat Shoppe@42.2682,-83.0248","d":"2026-12-06","r":0},{"k":"Benders Bar and Grill@42.2681,-83.0593","d":"2026-12-06","r":0},{"k":"Williams Food Equipment@42.2763,-83.0528","d":"2026-12-06","r":1},{"k":"Havana Palace@42.2757,-83.0498","d":"2026-12-07","r":0},{"k":"Frizzell Creamery@42.2760,-83.0251","d":"2026-12-07","r":0},{"k":"Hip Hop Nails@42.2690,-83.0098","d":"2026-12-07","r":0},{"k":"Vivid Hair Studio@42.2691,-82.9729","d":"2026-12-07","r":0},{"k":"Brooke Harrison RMT@42.2692,-82.9734","d":"2026-12-07","r":1},{"k":"Autoclub Paint & Collision@42.2704,-82.9738","d":"2026-12-07","r":1},{"k":"Jo Salon and Spa@42.2697,-82.9738","d":"2026-12-07","r":1},{"k":"Igor's BarberShop@42.2697,-82.9738","d":"2026-12-07","r":0},{"k":"Rouge Salon & Spa@42.2719,-83.0124","d":"2026-12-07","r":0},{"k":"MTC Windsor Jiu-Jitsu@42.2721,-83.0121","d":"2026-12-08","r":0},{"k":"Glow Salon@42.2732,-83.0136","d":"2026-12-08","r":4},{"k":"Kyra's Electric Lighter Store@42.2737,-83.0046","d":"2026-12-08","r":0},{"k":"Glow & Co. Studio@42.2740,-82.9981","d":"2026-12-08","r":0},{"k":"Anna's Beauty Connection@42.2744,-82.9881","d":"2026-12-08","r":0},{"k":"HD Hair@42.2742,-83.0032","d":"2026-12-08","r":0},{"k":"Sunsetters Windsor Tanning@42.2739,-83.0067","d":"2026-12-08","r":1},{"k":"Darling Nails & Spa@42.2739,-83.0068","d":"2026-12-08","r":0},{"k":"Aesthetics by Rita@42.2740,-83.0123","d":"2026-12-08","r":0},{"k":"Nina's Nails@42.2748,-83.0138","d":"2026-12-08","r":1},{"k":"The Framing Station@42.2761,-82.9993","d":"2026-12-08","r":1},{"k":"Suzy Beauty Lounge@42.2617,-82.9680","d":"2026-12-10","r":0},{"k":"Big Bear Supermarket@42.2925,-82.9784","d":"2026-12-10","r":0},{"k":"Lynnda's Nails & Spa@42.2889,-83.0224","d":"2026-12-10","r":0},{"k":"Star Auto Detail@42.2888,-83.0133","d":"2026-12-03","r":2},{"k":"New Kirin Eatery@42.2877,-83.0226","d":"2026-12-10","r":0},{"k":"Thai Lanxang Restaurant@42.2858,-83.0133","d":"2026-12-10","r":3},{"k":"Baja Café - Windsor@42.2853,-83.0125","d":"2026-12-10","r":0},{"k":"Kufiya House Cafe@42.2852,-83.0130","d":"2026-12-10","r":0},{"k":"Tommy Nails@42.2857,-83.0132","d":"2026-12-10","r":0},{"k":"Town Diner@42.2854,-83.0205","d":"2026-12-10","r":0},{"k":"ACA Tattoo@42.2850,-83.0213","d":"2026-12-10","r":0},{"k":"Marcelle's Esthetics@42.2848,-82.9925","d":"2026-12-10","r":1},{"k":"Paul's Kitchen@42.2832,-83.0207","d":"2026-12-12","r":0},{"k":"Mr. Stylish Barbershop@42.2845,-83.0115","d":"2026-12-12","r":0},{"k":"Suzie's Grill Cafe@42.2843,-83.0199","d":"2026-12-12","r":1},{"k":"Aleppo Home@42.2860,-83.0244","d":"2026-12-12","r":0},{"k":"Arirang Hotdog Windsor@42.2873,-83.0572","d":"2026-12-12","r":0},{"k":"Gold Cha Windsor Halal - Korean Food@42.2874,-83.0574","d":"2026-12-12","r":0},{"k":"Aseer Time@42.2877,-83.0252","d":"2026-12-12","r":0},{"k":"Sultani Grill and Shawarma@42.2887,-83.0245","d":"2026-12-12","r":1},{"k":"BeiRoot's Café@42.2888,-83.0246","d":"2026-12-12","r":0},{"k":"Sandwich Towne Unisex Hair Salon@42.2975,-83.0787","d":"2026-12-13","r":0},{"k":"Rose City Tires & Auto@42.3207,-83.0191","d":"2026-12-03","r":3},{"k":"Lauzon Auto Wash@42.3219,-82.9370","d":"2026-12-03","r":0},{"k":"Elite Performance@42.3127,-82.9948","d":"2026-12-03","r":0},{"k":"Tecumseh In & Out Auto Spa@42.3103,-82.8699","d":"2026-12-03","r":0},{"k":"Windsor Cake Emporium@42.2796,-82.9796","d":"2026-12-10","r":4},{"k":"Prince Rd Barbershop@42.2872,-83.0654","d":"2026-12-12","r":1},{"k":"Win's Nails@42.2796,-82.9796","d":"2026-12-10","r":1},{"k":"Kims Nails & Spa@42.2917,-83.0545","d":"2026-12-13","r":1},{"k":"ProLaser@42.2880,-82.9996","d":"2026-12-10","r":1},{"k":"Dari DeLite@42.2848,-83.0117","d":"2026-12-10","r":0},{"k":"Crystal Nails@42.2325,-83.1033","d":"2026-11-11","r":4},{"k":"Simmie's Beauty Lounge@42.2392,-83.0159","d":"2026-12-04","r":0}]/*CEND*/;
+function syncChats() {
+  if (st.__chk === FBCHATS_AT) return;
+  const H = new Map(FBCHATS.map(c => [c.k, c])); let ok = 0, ng = 0, add = 0;
+  for (const z of SHOPS) { const k = keyOf(z), c = H.get(k); let x = st[k];
+    if (c) {
+      if (!x) { st[k] = x = { step: 1, start: c.d, next: addDays(7), v: "A", log: [c.d + " あいさつDM（Facebook のデータで確認）"] }; add++; }
+      else if ((x.step || 0) === 0 && !x.stop) { x.step = 1; x.next = addDays(7); x.log = (x.log || []).concat(stamp() + " もう送ってあった（Facebook のデータで確認）"); add++; }
+      if (!x.okSent) { x.okSent = today(); ok++; }
+    } else if (x && !x.stop && !x.rep && !x.okSent && !x.via && (x.step || 0) >= 1 && z.fb && sentDay(x) && sentDay(x) < FBCHATS_AT) {
+      x.fail = (x.fail || 0) + 1; x.step = 0; x.next = today(); delete x.sentV; x.log = (x.log || []).concat(stamp() + " 送れてなかった（Facebook のデータにチャットがない）→ もう一度送る"); ng++;
+    } }
+  st.__chk = FBCHATS_AT; st.__chkMsg = `Facebook のデータ（${FBCHATS_AT.slice(5).replace("-", "/")}）で照らし合わせた：届いてた ${ok}店・送れてなかった ${ng}店（今日やることに戻した）・アプリの外で送ってた ${add}店`; save();
+}
 let chkSeen = new Set();
 function chkList() { return SHOPS.filter(z => { const x = st[keyOf(z)]; return x && !x.stop && !x.rep && !x.okSent && (x.step || 0) >= 1; }).sort((a, b) => sentDay(st[keyOf(a)]).localeCompare(sentDay(st[keyOf(b)]))); }
 function statusLine(x) {
@@ -256,7 +273,7 @@ function draw() {
     .map(([v, l]) => `<button class="chip${v === tab ? " on" : ""}" data-tab="${v}">${l}</button>`).join("");
   let html = "";
   if (tab === "today") {
-    html = L.map(s => card(s, "today")).join("") + (L.length ? "" : `<div class="card" style="text-align:center">今日はおわり 🎉<br><span class="mute">返事が来たら、ここ（Claude）に貼ってくれれば次の文を考えるよ。</span></div>`)
+    html = (st.__chkMsg ? `<div class="card" style="font-size:13.5px">📮 ${esc(st.__chkMsg)} <button data-a2="hideChk" style="font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 8px">消す</button></div>` : "") + L.map(s => card(s, "today")).join("") + (L.length ? "" : `<div class="card" style="text-align:center">今日はおわり 🎉<br><span class="mute">返事が来たら、ここ（Claude）に貼ってくれれば次の文を考えるよ。</span></div>`)
       + `<div class="btns" style="justify-content:center"><button class="more" id="add5">＋ 20店ふやす</button><button class="more" data-tab="all">🗂 自分でお店を選ぶ</button></div>`;
   } else if (tab === "nofb") {
     // 12/06「Facebook ないお店は新しくタブ作って」：SMS で送る。始めてないお店も、ここから A か B を押せばそのまま始まる
@@ -339,6 +356,7 @@ $("list").addEventListener("click", e => {
   const gb = e.target.closest("[data-grp]"); if (gb) { grp = gb.dataset.grp; draw(); return; }
   const cb = e.target.closest("[data-cat]"); if (cb) { cat = cb.dataset.cat; shown = 40; draw(); return; }
   const tb = e.target.closest("#list [data-t]"); if (tb) { town = tb.dataset.t; me.fbTown = town; saveMe(); shown = 40; draw(); return; }
+  if (e.target.dataset && e.target.dataset.a2 === "hideChk") { delete st.__chkMsg; save(); draw(); return; }
   if (e.target.id === "chkDone") { const C = chkList(); let ng = 0;
     if (!confirm("✅ じゃないお店 " + C.filter(z => !chkSeen.has(keyOf(z))).length + " 店を「送れてなかった」にして、今日やることに戻す？")) return;
     C.forEach(z => { const k = keyOf(z), x = st[k]; if (chkSeen.has(k)) { x.okSent = today(); x.log = (x.log || []).concat(stamp() + " 届いてたのを確認"); }
@@ -393,7 +411,7 @@ $("copy").onclick = () => {
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("コピーした"), () => prompt("コピーしてね", t));
 };
 $("q").addEventListener("input", () => { shown = 40; draw(); });
-pickToday(); draw();
+syncChats(); pickToday(); draw();
 </script>
 </body>
 </html>
