@@ -7,6 +7,8 @@ on:
     - cron: "17 13 * * *"   # 日本時間 22:17（送るのは夜ではなく翌朝にしたい時は AGENCY_SEND を 0 にして朝の別の時間に）
   workflow_dispatch:
 concurrency: video-agency-jp
+permissions:
+  contents: write   # 管理画面の status.json（数字だけ）を main に入れる
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -33,6 +35,8 @@ jobs:
       - name: 動画の編集に使う ffmpeg と日本語のフォント
         run: |
           (which ffmpeg && fc-list | grep -qi ipa) || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-ipafont-gothic >/dev/null)
+      - name: ブラウザ（agent-browser。JavaScript のサイトの確認だけ・ログインしない）
+        run: npm i -g agent-browser@0.45.0 >/dev/null 2>&1 || echo "agent-browser なしで続ける"
       - name: 動かす
         env:
           AGENCY_CONFIG: ${{ secrets.AGENCY_CONFIG }}
@@ -43,7 +47,19 @@ jobs:
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           AGENCY_SEND: ${{ secrets.AGENCY_SEND }}
           AGENCY_DAILY_CAP: ${{ secrets.AGENCY_DAILY_CAP }}
+          AGENT_BROWSER_EXECUTABLE_PATH: /usr/bin/google-chrome
         run: python -m agency jp shibuya shinjuku
+      - name: 管理画面の数字を入れる
+        if: always()
+        working-directory: .
+        run: |
+          [ -f video-agency/status.json ] || exit 0
+          git config user.name "video-agency-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add video-agency/status.json
+          git diff --cached --quiet && exit 0
+          git commit -m "video-agency: status $(date -u +%F)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep $((i*5)); done
       - name: DB をしまう
         if: always()
         uses: actions/cache/save@v4

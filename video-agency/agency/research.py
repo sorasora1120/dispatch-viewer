@@ -87,7 +87,7 @@ def make_messages(con, limit=DAILY_LIMIT, country=None):
     return made
 
 
-def verify_emails(con, fetch, limit=DAILY_LIMIT, budget_s=1500):
+def verify_emails(con, fetch, limit=DAILY_LIMIT, budget_s=1500, browser=None, browser_max=15):
     """メールのあるお店のサイトを見て、送っていいか確かめる（compliance.verify_published）。
     12/13 から調べ方を広げた（[v2]：トップのリンクをたどる・info[at] も拾う）ので、前に見つからなかったお店ももう1回だけ見る。
     Actions の時間を使いすぎないよう budget_s 秒で止める（続きは次の日）。"""
@@ -98,11 +98,16 @@ def verify_emails(con, fetch, limit=DAILY_LIMIT, budget_s=1500):
                                OR (contact_permission_status = 'unverified' AND IFNULL(permission_source,'') NOT LIKE '%[v2]%'
                                    AND IFNULL(permission_source,'') NOT LIKE '%SNS・予約サイト%'))
                           ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
-    out, t0 = {}, time.time()
+    out, t0, browser_left = {}, time.time(), [browser_max]
     for r in rows:
         if time.time() - t0 > budget_s:
             break
         status, src = compliance.verify_published(dict(r), fetch)
+        if status == "unverified" and "見つからない" in src and browser and browser_left[0] > 0:
+            # JavaScript で中身を出すサイトは、本物のブラウザ（agent-browser）でもう1回だけ見る
+            browser_left[0] -= 1
+            status, src = compliance.verify_published(dict(r), browser)
+            src += " [browser]"
         src += " [v2]"
         con.execute("UPDATE leads SET contact_permission_status=?, permission_source=?, permission_timestamp=datetime('now') WHERE id=?",
                     (status, src if status != "unverified" else (r["permission_source"] or "") + " / " + src, r["id"]))
@@ -123,3 +128,28 @@ def http_fetch(url, timeout=8):
             return res.read(600_000).decode(res.headers.get_content_charset() or "utf-8", errors="ignore")
     except Exception:
         return None
+
+
+def browser_fetch(url, timeout=40):
+    """agent-browser（Vercel Labs・Apache-2.0）でページを開いて、JavaScript のあとの HTML を返す（失敗は None）。
+    ログインはしない・フォームは触らない・見るだけ。入っていない時は None（urllib だけで続ける）。"""
+    import shutil, subprocess
+    exe = shutil.which("agent-browser")
+    if not exe:
+        return None
+    try:
+        o = subprocess.run([exe, "--session", "verify", "open", url], capture_output=True, text=True, timeout=timeout)
+        if o.returncode:
+            return None
+        subprocess.run([exe, "--session", "verify", "wait", "1500"], capture_output=True, text=True, timeout=timeout)
+        h = subprocess.run([exe, "--session", "verify", "get", "html", "body"], capture_output=True, text=True, timeout=timeout)
+        return h.stdout if h.returncode == 0 and h.stdout.strip() else None
+    except Exception:
+        return None
+
+
+def browser_close():
+    import shutil, subprocess
+    exe = shutil.which("agent-browser")
+    if exe:
+        subprocess.run([exe, "--session", "verify", "close"], capture_output=True, text=True, timeout=30)

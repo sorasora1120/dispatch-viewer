@@ -49,7 +49,7 @@ def main(argv):
                 print("import", area, research.import_leads(con, sources.load_jp(area), lambda x, a=area: sources.jp_to_lead(x, a)))
         print("researched:", len(research.run_daily(con, country="JP")))
         print("messages:", len(research.make_messages(con, country="JP")))
-        print("verified:", research.verify_emails(con, research.http_fetch, limit=100))
+        print("verified:", research.verify_emails(con, research.http_fetch, limit=100, browser=research.browser_fetch)); research.browser_close()
         cfg = sender.config()
         login_error = ""
         if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"]:
@@ -81,6 +81,8 @@ def main(argv):
             print("clips:", {k: (v if k == "made" else len(v)) for k, v in res["clips"].items()})
         print("send:", res)
         text = report.daily(con, send=res)
+        from . import status
+        status.write(con, res)  # 管理画面（dashboard.html）の数字
         os.makedirs(os.path.join(HERE, "reports"), exist_ok=True)
         open(os.path.join(HERE, "reports", f"jp-{text.split()[2]}.md"), "w", encoding="utf-8").write(text)
         print(re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "（メール）", text))  # 公開のログにアドレスを出さない
