@@ -62,6 +62,8 @@ def run_daily(con, limit=DAILY_LIMIT, now=None, country=None):
     scored = sorted(((score.score(dict(r)), r) for r in rows), key=lambda t: -t[0][0])[:limit]
     done = []
     for (total, detail), r in scored:
+        f = score.fit(dict(r))
+        detail = dict(detail, fit={k: {"score": f[k][0], "why": f[k][1]} for k in f})  # Web と動画の適合度と理由
         con.execute(
             """UPDATE leads SET business_description=?, video_quality_assessment=?, estimated_need=?,
                priority_score=?, score_detail=?, researched_at=? WHERE id=?""",

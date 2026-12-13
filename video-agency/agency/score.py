@@ -46,3 +46,44 @@ def score(lead):
 
 def need_label(total):
     return "high" if total >= 70 else "medium" if total >= 50 else "low"
+
+
+# ---- Web と動画で別々の適合度（2026-12-14〜、理由を必ず残す）----
+SNS_ONLY = ("instagram", "facebook", "tiktok", "twitter", "x.com", "line.me", "lin.ee", "linktr", "lit.link", "ameblo", "amebaownd",
+            "hotpepper", "tabelog", "retty", "gnavi", "beauty-park", "owst", "hitosara", "favy", "tablecheck")
+VISUAL = {"Café", "Bakery", "Desserts", "Bar", "Restaurant", "Hair salon", "Barber", "Nails", "Beauty & spa", "Lashes & brows",
+          "Tattoo", "Gym", "Martial arts", "Dance", "Yoga & pilates", "Clothing", "Flowers & gifts", "Pet grooming"}
+
+
+def fit(lead):
+    """{"video": (点 0-100, [理由]), "web": (点, [理由])}。外す決まり（exclude）は先に当ててある前提。"""
+    links = (lead.get("social_media_url") or "").lower()
+    site = (lead.get("website") or "").lower()
+    ind = lead.get("industry") or ""
+    v, vr, w, wr = 0, [], 0, []
+    if ind in VISUAL:
+        v += 40; vr.append(f"見た目で選ばれる業種（{ind}）")
+    elif ind in LOW:
+        vr.append(f"動画で売りにくい業種（{ind}）")
+    else:
+        v += 20; vr.append(f"業種は中くらい（{ind or '不明'}）")
+    if "tiktok" in links or "youtube" in links:
+        v += 30; vr.append("TikTok・YouTube がある（動画を出す場所がある）")
+    elif "instagram" in links:
+        v += 25; vr.append("Instagram がある（リールを出せる）")
+    else:
+        vr.append("動画を出す SNS が見つからない")
+    if lead.get("contact_email"):
+        v += 15; w += 15; vr.append("公開のメールあり"); wr.append("公開のメールあり")
+    own_site = site.startswith("http") and not any(s in site for s in SNS_ONLY)
+    if not site:
+        w += 60; wr.append("サイトが見つからない")
+    elif not own_site:
+        w += 50; wr.append("サイトが SNS・予約サイトだけ")
+    else:
+        w += 10; wr.append("自分のサイトがある（作り直しの提案だけ）")
+    if ind in VISUAL:
+        w += 15; wr.append("写真で見せる業種")
+    if links:
+        v += 15; vr.append("SNS のリンクがある（今のお店の様子が見られる）")
+    return {"video": (min(v, 100), vr), "web": (min(w, 100), wr)}
