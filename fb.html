@@ -72,6 +72,7 @@ input,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padd
     <div class="chips" id="towns"></div>
     <p><b>流れ</b>（いちばん大事なのは、最初から売り込まないこと）：① 自然なあいさつ（A）か、お店のことを聞く（B）→ ② 返事が来たら「💬 返事きた」→ 相手の話を聞く・お客さんの来かた・大変なところを聞く → ③ 相手が Web や SNS、お客さん集めの話をしたら C（自分の活動の紹介）→ ④ 興味があれば無料の見本 → ⑤ いつか仕事に。返事がなければ1週間後に軽くもう1回、2週間後に近況。文はお店ごとに少しずつ違う。返事をここ（Claude）に貼れば次を一緒に考える。</p>
     <p class="mute">ボタンを押すと、文がコピーされて Facebook が開く。お店に合わせて1語でも変えてから送ると返事が来やすい。送るのは自分で。毎日20店を自動で選ぶ。もっとやりたい日は一番下の「＋ 20店ふやす」、自分で選ぶ時は「🗂 全部のお店」。</p>
+    <div class="btns"><button id="exp" class="pri" style="background:var(--acc);color:#fff;border-color:var(--acc)">💾 バックアップを書き出す</button><label style="font-size:13.5px;border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:#fff">📥 バックアップから戻す<input id="imp" type="file" accept=".json,application/json" style="display:none"></label></div>
     <div class="btns"><button id="copy">📋 Claude 用にコピー</button><button id="reset">今日のお店を選び直す</button></div>
   </details>
 </main>
@@ -405,6 +406,15 @@ $("school").addEventListener("input", () => { me.school = $("school").value.trim
 $("reset").onclick = () => { Object.keys(st).forEach(k => { if (META(k) && st[k].start === today() && st[k].step === 0) delete st[k]; }); delete st.__day; $("q").addEventListener("input", () => { shown = 40; draw(); });
 for (const k in st) { if (!k.startsWith("__") && !st[k].v && (st[k].step || 0) === 0) st[k].v = nextVariant(); } save();
 pickToday(); draw(); toast("選び直した"); };
+// 12/13 Sora AI Sales Agent への引っ越し用：この端末の記録をまるごと JSON で書き出す（何も消さない）。戻すときは同じファイルを読む
+function backupJson() { return JSON.stringify({ app: "fb.html", kind: "fb-nurture-v2", exported_at: new Date().toISOString(), state: st, me: { name: me.name || "", fbTown: me.fbTown || "" } }, null, 1); }
+$("exp").onclick = () => {
+  const t = backupJson(), name = "fb-backup-" + today() + ".json", blob = new Blob([t], { type: "application/json" });
+  try { const f = new File([blob], name, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: name }).catch(() => {}); return; } } catch (e) {}
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast("書き出した");
+};
+$("imp").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { const j = JSON.parse(t); if (!j.state) throw 0;
+  if (!confirm("このバックアップで今の記録を置きかえる？（今の記録は先に書き出しておくと安心）")) return; st = j.state; save(); draw(); toast("戻した"); }).catch(() => toast("読めないファイルだった")); e.target.value = ""; };
 $("copy").onclick = () => {
   const lines = SHOPS.filter(s => st[keyOf(s)]).map(s => { const x = st[keyOf(s)]; return `- ${s.n}（${s.t}）：${x.stop ? "やめた" : x.step >= STEPS.length ? "ひととおり終わり" : STEPS[x.step].t + "まで"}${x.rep ? "・返信あり" : ""}${x.web ? "・Web興味" : ""}${x.sample ? "・見本" : ""}${x.job ? "・仕事" : ""}${x.note ? "（" + x.note + "）" : ""}`; });
   const t = `Facebook の進み具合（${today()}）\n` + lines.join("\n");
