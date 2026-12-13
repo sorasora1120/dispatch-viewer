@@ -44,8 +44,9 @@ def main(argv):
     elif cmd == "jp":
         # 日本：取り込み → 調査 → 文 → サイトで送信許可を確かめる → 送る（AGENCY_SEND=1 の時だけ）→ 返信 → レポート
         from . import sender, sources, mailbox
-        area = argv[1] if len(argv) > 1 else "shibuya"
-        print("import:", research.import_leads(con, sources.load_jp(area), lambda x: sources.jp_to_lead(x, area)))
+        for area in (argv[1:] or ["shibuya"]):  # エリアをいくつでも（データは data/jp_<エリア>.json）
+            if os.path.exists(os.path.join(HERE, "data", f"jp_{area}.json")):
+                print("import", area, research.import_leads(con, sources.load_jp(area), lambda x, a=area: sources.jp_to_lead(x, a)))
         print("researched:", len(research.run_daily(con, country="JP")))
         print("messages:", len(research.make_messages(con, country="JP")))
         print("verified:", research.verify_emails(con, research.http_fetch))

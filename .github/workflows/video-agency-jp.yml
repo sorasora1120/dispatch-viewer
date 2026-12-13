@@ -27,7 +27,9 @@ jobs:
           restore-keys: va-data-
       - name: お店のデータ（なければ Overture から取る）
         run: |
-          if [ ! -f data/jp_shibuya.json ]; then pip install -q pyarrow && python -m agency.source_jp shibuya; fi
+          for a in shibuya shinjuku; do
+            if [ ! -f data/jp_$a.json ]; then pip install -q pyarrow && python -m agency.source_jp $a; fi
+          done
       - name: 動かす
         env:
           AGENCY_CONFIG: ${{ secrets.AGENCY_CONFIG }}
@@ -38,7 +40,7 @@ jobs:
           SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
           AGENCY_SEND: ${{ secrets.AGENCY_SEND }}
           AGENCY_DAILY_CAP: ${{ secrets.AGENCY_DAILY_CAP }}
-        run: python -m agency jp shibuya
+        run: python -m agency jp shibuya shinjuku
       - name: DB をしまう
         if: always()
         uses: actions/cache/save@v4
