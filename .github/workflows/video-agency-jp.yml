@@ -30,6 +30,7 @@ jobs:
           if [ ! -f data/jp_shibuya.json ]; then pip install -q pyarrow && python -m agency.source_jp shibuya; fi
       - name: 動かす
         env:
+          AGENCY_CONFIG: ${{ secrets.AGENCY_CONFIG }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           SENDER_NAME: ${{ secrets.SENDER_NAME }}

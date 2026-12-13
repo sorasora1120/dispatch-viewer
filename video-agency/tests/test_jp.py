@@ -66,6 +66,11 @@ class JP(unittest.TestCase):
         r = sender.run(self.con, dict(CFG, SENDER_ADDRESS=""), smtp_factory=FakeSMTP)
         self.assertEqual(r["sent"], 0)
 
+    def test_config_one_secret(self):
+        c = sender.config({"AGENCY_CONFIG": "GMAIL_USER=a@gmail.com\nGMAIL_APP_PASSWORD=abcd efgh ijkl mnop\nSENDER_NAME=山田\nSENDER_ADDRESS=東京都1-1"})
+        self.assertEqual((c["GMAIL_APP_PASSWORD"], c["SENDER_EMAIL"], c["AGENCY_DAILY_CAP"], c["AGENCY_SEND"]), ("abcdefghijklmnop", "a@gmail.com", "10", ""))
+        self.assertTrue(compliance.sender_ok(c))
+
     def test_dry_run(self):
         self.load([jp("A", "a@shop.example")])
         research.verify_emails(self.con, lambda u: "a@shop.example")

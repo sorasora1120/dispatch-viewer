@@ -12,9 +12,22 @@ from . import compliance, db
 MAX_ERRORS = 3
 
 
-def config():
+def config(env=None):
+    """設定。GitHub の Secret「AGENCY_CONFIG」1つに「名前=値」を1行ずつ書けば全部入る（12/13「めんどい」→ 1つにまとめた）。
+    SENDER_EMAIL は書かなければ GMAIL_USER、1日の上限は書かなければ 10。"""
+    env = os.environ if env is None else env
     keys = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "SENDER_NAME", "SENDER_ADDRESS", "SENDER_EMAIL", "AGENCY_SEND", "AGENCY_DAILY_CAP")
-    return {k: os.environ.get(k, "") for k in keys}
+    cfg = {k: env.get(k, "") for k in keys}
+    for line in (env.get("AGENCY_CONFIG") or "").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            k = k.strip().upper()
+            if k in cfg and v.strip():
+                cfg[k] = v.strip()
+    cfg["GMAIL_APP_PASSWORD"] = cfg["GMAIL_APP_PASSWORD"].replace(" ", "")
+    cfg["SENDER_EMAIL"] = cfg["SENDER_EMAIL"] or cfg["GMAIL_USER"]
+    cfg["AGENCY_DAILY_CAP"] = cfg["AGENCY_DAILY_CAP"] or "10"
+    return cfg
 
 
 def build(lead, cfg):

@@ -30,7 +30,7 @@ DB は `data/agency.db`（git に入れない。Phase 5 で Actions から動か
 - メールの最後に送信者の名前・住所・連絡先と「不要なら返信を」（第4条）。返信に「不要」などがあればすぐ配信停止。同じアドレスには1回だけ（Gmail の送信済みも見る）
 - 1日の上限（最初は10）、20秒あけて送る、エラーが3回続くか認証が切れたら止める。AGENCY_SEND=1 がないと送らずに数えるだけ
 - レポートは自分のメールに届く（興味ありのお店＝商談候補は Sora が返事する。値段・契約は Sora）
-- 設定（GitHub の Secrets）：GMAIL_USER・GMAIL_APP_PASSWORD・SENDER_NAME・SENDER_ADDRESS・SENDER_EMAIL・AGENCY_SEND・AGENCY_DAILY_CAP
+- 設定：GitHub の Secret「AGENCY_CONFIG」1つに GMAIL_USER=・GMAIL_APP_PASSWORD=・SENDER_NAME=・SENDER_ADDRESS= を1行ずつ（SENDER_EMAIL は Gmail と同じ、上限は10。送り始める時に AGENCY_SEND=1 の行を足す）
 
 ## これから（仕様書の順）
 - Phase 3：メール。カナダは CASL（日本の特定電子メール法ではない）。公開されたアドレス＋仕事に関係する内容などの例外か、同意の記録がある相手だけ
