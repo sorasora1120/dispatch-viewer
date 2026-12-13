@@ -74,7 +74,7 @@ def main(argv):
         if paused:
             res["stopped"] = "一時停止中（video-agency/PAUSED）：" + open(os.path.join(HERE, "PAUSED"), encoding="utf-8").read().strip()[:120]
         if login_error:
-            res["stopped"] = login_error
+            res["stopped"] = (res.get("stopped", "") + " / " if paused else "") + login_error
         elif box:  # 興味ありのお店から動画が届いていたら、自動で編集して Sora に送る
             from . import clips
             try:

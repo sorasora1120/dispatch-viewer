@@ -18,6 +18,15 @@ class Exclude(unittest.TestCase):
         self.assertIn("5 店", exclude.reason("Y", "https://www.bigco.jp/shop1", c))
         self.assertEqual(exclude.reason("Z", "https://small.jp/", c), "")
         self.assertEqual(exclude.reason("Z", "https://beauty-park.jp/salon/1", {"beauty-park.jp": 400}), "")
+        # レビューで見つかった抜け（2026-12-14）
+        self.assertIn("ブランド", exclude.reason("GAP渋谷", "", c))
+        self.assertIn("ブランド", exclude.reason("GU渋谷店", "", c))
+        self.assertEqual(exclude.reason("Coach Fitness", "", c), "")
+        self.assertEqual(exclude.reason("西武新宿駅前のバー", "", c), "")
+        self.assertIn("3 店", exclude.reason("Y", "https://www.rikyu-gyutan.co.jp/", {"rikyu-gyutan.co.jp": 3}))  # ikyu.com と間違えない
+        self.assertIn("4 店", exclude.reason("Y", "https://kk-relax.com/", {"kk-relax.com": 4}))  # x.com と間違えない
+        self.assertIn("5 店", exclude.reason("Y", "takano.jp", {"takano.jp": 5}))  # http がない
+        self.assertEqual(exclude.reason("Y", "http://[abc", c), "")  # 変な URL で落ちない
 
     def test_never_sent_even_if_verified(self):
         con = db.connect(":memory:")
