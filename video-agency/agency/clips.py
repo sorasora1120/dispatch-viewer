@@ -42,12 +42,18 @@ def make_reel(files, title):
     with tempfile.TemporaryDirectory() as d:
         for i, (name, data) in enumerate(files):
             open(os.path.join(d, f"{i:02d}_{name}"), "wb").write(data)
-        p = subprocess.run([sys.executable, os.path.join(HERE, "editor", "reel.py"), d, "--title", title],
-                           capture_output=True, text=True, timeout=900)
-        out = os.path.join(d, "reel", "reel.mp4")
-        if p.returncode or not os.path.exists(out):
+        # video-studio の流れ（編集 → 音量・長さを直す → 実物の検査）。検査に落ちたら送らない
+        studio = os.path.join(HERE, "..", "video-studio")
+        p = subprocess.run([sys.executable, "-m", "studio.make", d, "--title", title, "--out", os.path.join(d, "jobs")],
+                           capture_output=True, text=True, timeout=1800, cwd=studio)
+        import glob, json
+        jobs = glob.glob(os.path.join(d, "jobs", "*", "final.mp4"))
+        if p.returncode or not jobs:
             return None, (p.stderr or p.stdout)[-300:]
-        return open(out, "rb").read(), ""
+        r = json.loads((p.stdout or "{}").splitlines()[0])
+        if not r.get("ok"):
+            return None, "検査に落ちた：" + "、".join(r.get("problems", []))[:250]
+        return open(jobs[0], "rb").read(), ""
 
 
 def to_sora(cfg, lead, reel, smtp):
