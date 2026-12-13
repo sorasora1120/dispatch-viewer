@@ -49,14 +49,25 @@ def main(argv):
         print("messages:", len(research.make_messages(con, country="JP")))
         print("verified:", research.verify_emails(con, research.http_fetch))
         cfg = sender.config()
+        login_error = ""
         if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"]:
-            box = mailbox.Box(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
-            print("replies:", mailbox.check_replies(con, box))
-            for r in con.execute("SELECT id, contact_email FROM leads WHERE sending_status='not_sent' AND contact_permission_status='published_verified'").fetchall():
-                if box.ever_sent_to(r[1]):  # DB が消えても2回送らない
-                    con.execute("UPDATE leads SET sending_status='sent' WHERE id=?", (r[0],))
-            con.commit()
+            try:
+                box = mailbox.Box(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
+            except Exception as e:  # パスワード違いなど → 送らない・止まらずにレポートだけ出す
+                box, login_error = None, f"Gmail にログインできない（{type(e).__name__}）。アプリパスワードと GMAIL_USER を確かめる"
+            if box:
+                print("replies:", mailbox.check_replies(con, box))
+                for r in con.execute("SELECT id, contact_email FROM leads WHERE sending_status='not_sent' AND contact_permission_status='published_verified'").fetchall():
+                    if box.ever_sent_to(r[1]):  # DB が消えても2回送らない
+                        con.execute("UPDATE leads SET sending_status='sent' WHERE id=?", (r[0],))
+                con.commit()
+        else:
+            login_error = "Gmail の設定がない"
+        if login_error:
+            cfg = dict(cfg, AGENCY_SEND="")
         res = sender.run(con, cfg)
+        if login_error:
+            res["stopped"] = login_error
         print("send:", res)
         text = report.daily(con, send=res)
         os.makedirs(os.path.join(HERE, "reports"), exist_ok=True)
@@ -64,8 +75,10 @@ def main(argv):
         print(text)
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(text)
-        if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"]:  # 日次レポートを自分に送る
+        if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"] and not login_error:  # 日次レポートを自分に送る
             sender.report_to_self(cfg, text)
+        if login_error:
+            sys.exit(login_error)
     elif cmd == "report":
         print(report.daily(con))
     elif cmd == "optout" and len(argv) > 1:
