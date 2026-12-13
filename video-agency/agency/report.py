@@ -36,6 +36,12 @@ def daily(con, day=None, send=None):
     ]
     if hot:
         lines += ["## 商談候補（興味あり → 動画の送り方は自動で返した。動画が届いたら Sora が編集、値段の話も Sora）", ""] + [f"- {r['company_name']}（{r['contact_email']}）" for r in hot] + [""]
+    sends = con.execute("SELECT * FROM sends ORDER BY at DESC LIMIT 30").fetchall()
+    if sends:
+        lines += ["## 送ったメール（新しい順・30件まで）", "", "| 日時(UTC) | お店 | 種類 | 件名 | 宛先 | Gmail が受け取った | 届いた？ | 返信 | Gmail で開く |", "|---|---|---|---|---|---|---|---|---|"]
+        lines += [f"| {r['at'][:16]} | {r['company_name']} | {r['kind']} | {r['subject']} | {r['to_addr']} | {r['smtp_status']} | "
+                  f"{ {'unknown': 'わからない（戻ってきてはいない）', 'bounced': '戻ってきた'}.get(r['delivery'], r['delivery'])} | {r['reply_status']} | {r['gmail_link']} |" for r in sends]
+        lines += [""]
     lines += ["## 優先度の高い10件", "", "| 点 | お店 | 業種 | 町 | SNS・メール |", "|---|---|---|---|---|"]
     lines += [f"| {r['priority_score']} | {r['company_name']} | {r['industry']} | {r['town']} | "
               f"{(r['social_media_url'] or '').split(' ')[0] or ('メールあり' if r['contact_email'] else '')} |" for r in top]
