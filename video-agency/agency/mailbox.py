@@ -6,7 +6,7 @@ from email.header import decode_header, make_header
 
 from . import db
 
-STOP = re.compile(r"(不要|結構です|けっこうです|配信停止|送らないで|お断り|迷惑|やめて|unsubscribe|\bstop\b|remove me)", re.I)
+STOP = re.compile(r"(不要|結構です|けっこうです|配信停止|送らないで|送らない|必要ありません|必要ない|いりません|お断り|迷惑|やめて|unsubscribe|\bstop\b|remove me)", re.I)
 YES = re.compile(r"(興味|お願い(します|したい)|ぜひ|是非|詳しく|やってみたい|作って|送ります|いいですよ|interested|yes|sure)", re.I)
 
 

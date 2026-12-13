@@ -24,14 +24,15 @@ def daily(con, day=None, send=None):
         f"- 有望顧客数（70点以上）：{promising}",
         f"- 営業文作成数：{ev('message_generated')}（AIっぽい・重複で作らなかった：{ev('message_rejected')}）",
         f"- 送信許可を確かめた：{ev('verified')}",
-        f"- 自動送信数：{sent}{off}",
+        f"- 自動送信数：{sent}{off}（今日の上限 {send.get('cap', '-')}）",
+        f"- 興味ありへの自動の返事：{ev('auto_reply')}・7日後のもう一度：{ev('followup')}",
         f"- 送れなかった理由：{blocked}",
         f"- 返信：{ev('reply')}（興味あり 合計 {interested}・配信停止 合計 {q('SELECT COUNT(*) FROM opt_outs')}）",
         "- エラー：" + (send.get("stopped") or f"{send.get('errors', 0)} 件"),
         f"- 候補の合計：{total}（まだ調べていない：{left}）", "",
     ]
     if hot:
-        lines += ["## 商談候補（興味あり → Sora が返事する）", ""] + [f"- {r['company_name']}（{r['contact_email']}）" for r in hot] + [""]
+        lines += ["## 商談候補（興味あり → 動画の送り方は自動で返した。動画が届いたら Sora が編集、値段の話も Sora）", ""] + [f"- {r['company_name']}（{r['contact_email']}）" for r in hot] + [""]
     lines += ["## 優先度の高い10件", "", "| 点 | お店 | 業種 | 町 | SNS・メール |", "|---|---|---|---|---|"]
     lines += [f"| {r['priority_score']} | {r['company_name']} | {r['industry']} | {r['town']} | "
               f"{(r['social_media_url'] or '').split(' ')[0] or ('メールあり' if r['contact_email'] else '')} |" for r in top]

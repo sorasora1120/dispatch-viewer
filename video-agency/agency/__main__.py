@@ -6,7 +6,7 @@
   python3 -m agency report       今日のレポートを表示
   python3 -m agency optout KEY   配信停止（KEY は tel:5195551234 など。DB の dedup_key）
 """
-import csv, os, sys
+import csv, os, re, sys
 
 from . import db, report, research
 
@@ -75,9 +75,10 @@ def main(argv):
         text = report.daily(con, send=res)
         os.makedirs(os.path.join(HERE, "reports"), exist_ok=True)
         open(os.path.join(HERE, "reports", f"jp-{text.split()[2]}.md"), "w", encoding="utf-8").write(text)
-        print(text)
+        print(re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "（メール）", text))  # 公開のログにアドレスを出さない
         if os.environ.get("GITHUB_STEP_SUMMARY"):
-            open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(text)
+            # 公開リポジトリの Actions の画面に出るので、メールアドレスは消す（全部は自分宛てのメールで）
+            open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "（メール）", text))
         if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"] and not login_error:  # 日次レポートを自分に送る
             sender.report_to_self(cfg, text)
         if login_error:

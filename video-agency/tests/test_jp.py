@@ -68,7 +68,7 @@ class JP(unittest.TestCase):
 
     def test_config_one_secret(self):
         c = sender.config({"AGENCY_CONFIG": "GMAIL_USER=a@gmail.com\nGMAIL_APP_PASSWORD=abcd\u00a0efgh\u3000ijkl mnop\nSENDER_NAME=山田\nSENDER_ADDRESS=東京都1-1"})
-        self.assertEqual((c["GMAIL_APP_PASSWORD"], c["SENDER_EMAIL"], c["AGENCY_DAILY_CAP"], c["AGENCY_SEND"]), ("abcdefghijklmnop", "a@gmail.com", "10", ""))
+        self.assertEqual((c["GMAIL_APP_PASSWORD"], c["SENDER_EMAIL"], c["AGENCY_DAILY_CAP"], c["AGENCY_SEND"]), ("abcdefghijklmnop", "a@gmail.com", "", ""))
         self.assertTrue(compliance.sender_ok(c))
 
     def test_csv_import(self):

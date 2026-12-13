@@ -29,8 +29,20 @@ def config(env=None):
     cfg["GMAIL_APP_PASSWORD"] = re.sub(r"[\s\u200b-\u200d\ufeff]", "", cfg["GMAIL_APP_PASSWORD"])
     cfg["GMAIL_USER"] = re.sub(r"[\s\u200b-\u200d\ufeff]", "", cfg["GMAIL_USER"]).lower()
     cfg["SENDER_EMAIL"] = cfg["SENDER_EMAIL"] or cfg["GMAIL_USER"]
-    cfg["AGENCY_DAILY_CAP"] = cfg["AGENCY_DAILY_CAP"] or "10"
     return cfg
+
+
+def daily_cap(con, cfg, now=None):
+    """1日の上限。AGENCY_DAILY_CAP を書けばそれ。なければ最初は10通、1週間ごとに +5、30通まで
+    （新しい Gmail からいきなりたくさん送ると迷惑メール扱いになるので少しずつ）。"""
+    if (cfg.get("AGENCY_DAILY_CAP") or "").isdigit():
+        return int(cfg["AGENCY_DAILY_CAP"])
+    first = con.execute("SELECT MIN(at) FROM events WHERE kind='sent'").fetchone()[0]
+    if not first:
+        return 10
+    now = now or datetime.now(timezone.utc)
+    weeks = max(0, (now.date() - datetime.fromisoformat(first[:10]).date()).days // 7)
+    return min(30, 10 + 5 * weeks)
 
 
 def build(lead, cfg):
@@ -47,13 +59,27 @@ def build(lead, cfg):
 def run(con, cfg=None, smtp_factory=None, now=None):
     cfg = cfg or config()
     live = cfg.get("AGENCY_SEND") == "1"
-    cap = int(cfg.get("AGENCY_DAILY_CAP") or 10)
+    cap = daily_cap(con, cfg, now)
     day = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
-    sent_today = con.execute("SELECT COUNT(*) FROM events WHERE kind='sent' AND substr(at,1,10)=?", (day,)).fetchone()[0]
+    sent_today = con.execute("SELECT COUNT(*) FROM events WHERE kind IN ('sent','auto_reply','followup') AND substr(at,1,10)=?", (day,)).fetchone()[0]
     rows = con.execute("""SELECT * FROM leads WHERE country='JP' AND generated_message IS NOT NULL AND sending_status='not_sent'
                           ORDER BY priority_score DESC""").fetchall()
-    result = {"sent": 0, "would_send": 0, "blocked": {}, "errors": 0}
+    result = {"sent": 0, "would_send": 0, "blocked": {}, "errors": 0, "cap": cap}
     smtp, errors = None, 0
+    # 興味ありへの返事と、7日たった1回だけのもう一度（新しいお店より先）
+    from . import followup
+    try:
+        if live and compliance.sender_ok(cfg) and followup.plan(con, now):
+            smtp = (smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())))()
+            smtp.login(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
+        if compliance.sender_ok(cfg):
+            fu = followup.run(con, cfg, smtp, live, cap - sent_today, now)
+            result.update(fu)
+            sent_today += fu["auto_reply"] + fu["followup"]
+    except Exception as e:
+        result["errors"] += 1
+        result["stopped"] = f"返事・もう一度のメールでエラー（{type(e).__name__}）"
+        return result
     for r in rows:
         ok, why = compliance.can_send(con, r, cfg, sent_today + result["sent"] + result["would_send"], cap)
         if not ok:

@@ -1,0 +1,85 @@
+"""返事のあとと、返事がない時の自動のメール（2026-12-13「お金以外は全部自動」）。
+- 興味ありの返信 → 1回だけ、動画の送り方を自動で返す（値段・契約の話は書かない。そこは Sora）
+- 返事がないまま7日 → 1回だけ短くもう一度。それでもなければもう送らない
+- 「不要」の相手・配信停止には送らない。どちらも1日の上限に入る"""
+import json
+from datetime import datetime, timedelta, timezone
+from email.mime.text import MIMEText
+from email.utils import formataddr, make_msgid
+
+from . import compliance, db
+
+FOLLOW_DAYS = 7
+
+INTERESTED = """{name}様
+
+ご返信ありがとうございます！ソラです。
+
+お手元の動画（スマホで撮ったもので大丈夫です）を、このメールに添付するか、
+Google ドライブやギガファイル便などのリンクでお送りください。
+1本10〜60秒くらいのものが2〜4本あると作りやすいです。
+
+届いてから2〜3日で、15秒ほどの縦長の動画にしてお返しします。
+費用はかかりません。使っていただいても、使わなくても大丈夫です。
+
+どんな雰囲気にしたいか（明るく・落ち着いた感じ など）があれば、一言いただけるとうれしいです。"""
+
+FOLLOW = """{name}様
+
+先日ショート動画の件でご連絡したソラです。お忙しいところすみません。
+
+お手元の動画から1本だけ無料で編集するお話、もしご興味があれば、このメールにご返信ください。
+ご連絡はこれで最後にします。"""
+
+
+def _msg(lead, cfg, subject, body):
+    m = MIMEText(body + compliance.footer(cfg), "plain", "utf-8")
+    m["Subject"] = subject
+    m["From"] = formataddr((cfg["SENDER_NAME"], cfg["GMAIL_USER"] or cfg["SENDER_EMAIL"]))
+    m["To"] = lead["contact_email"]
+    m["Reply-To"] = cfg["SENDER_EMAIL"]
+    m["Message-ID"] = make_msgid()
+    return m
+
+
+def _subject(lead):
+    try:
+        return json.loads(lead["generated_message"])["subject"]
+    except Exception:
+        return "ショート動画のご相談"
+
+
+def _done(con, lead_id, kind):
+    return con.execute("SELECT 1 FROM events WHERE lead_id=? AND kind=?", (lead_id, kind)).fetchone() is not None
+
+
+def _blocked(con, lead):
+    return lead["opt_out_status"] or con.execute(
+        "SELECT 1 FROM opt_outs WHERE key IN (?, ?)", (lead["dedup_key"], "email:" + (lead["contact_email"] or ""))).fetchone()
+
+
+def plan(con, now=None):
+    """今日送るもの：[(lead, kind, subject, body)]。興味ありへの返事が先。"""
+    now = now or datetime.now(timezone.utc)
+    out = []
+    for r in con.execute("SELECT * FROM leads WHERE sending_status='sent' AND reply_status='interested'").fetchall():
+        if not _blocked(con, r) and not _done(con, r["id"], "auto_reply"):
+            out.append((r, "auto_reply", "Re: " + _subject(r), INTERESTED.format(name=r["company_name"])))
+    limit = (now - timedelta(days=FOLLOW_DAYS)).strftime("%Y-%m-%d")
+    for r in con.execute("""SELECT * FROM leads WHERE sending_status='sent' AND reply_status='none'
+                            AND last_contact_date IS NOT NULL AND last_contact_date <= ?""", (limit,)).fetchall():
+        if not _blocked(con, r) and not _done(con, r["id"], "followup"):
+            out.append((r, "followup", "Re: " + _subject(r), FOLLOW.format(name=r["company_name"])))
+    return out
+
+
+def run(con, cfg, smtp, live, room, now=None):
+    """room = 今日あと何通送れるか。live でなければ数えるだけ。"""
+    res = {"auto_reply": 0, "followup": 0}
+    for lead, kind, subject, body in plan(con, now)[:max(room, 0)]:
+        if live:
+            smtp.send_message(_msg(lead, cfg, subject, body))
+            db.log(con, lead["id"], kind, lead["contact_email"])
+            con.commit()
+        res[kind] += 1
+    return res
