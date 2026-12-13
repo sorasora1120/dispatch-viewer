@@ -74,7 +74,7 @@ def check_replies(con, box):
     return found
 
 
-BOUNCE_FROM = '(from:mailer-daemon OR from:postmaster OR subject:"Delivery Status Notification" OR subject:"Undeliverable" OR subject:"配信不能")'
+BOUNCE_FROM = '(from:mailer-daemon OR from:postmaster OR subject:"Delivery Status Notification" OR subject:"Undeliverable")'  # IMAP の検索は ASCII だけ（日本語を入れると UnicodeEncodeError）
 
 
 def check_bounces(con, box):
