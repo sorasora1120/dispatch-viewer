@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Maverick Player Development | Sign Up</title>
+<!-- 2026-12-13 Maverick Player Development（Windsor、8年目のプログラム。「申し込みが全部テキストで大変」）用の見本。
+     中身（プログラム・日時・料金）はまだもらっていないので「例」と書いて入れてある。届いたら差しかえる。
+     申し込みフォームは見本なので送信はしない（本番は Google フォームかメールに届くようにする） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0f2a5c;--navy2:#0a1f45;--gold:#f2c230;--ink:#151a24;--mute:#5d6676;--bg:#f5f6f8;--line:#e2e5ea}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font:16px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:#fff}
+a{color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.sample{background:var(--gold);color:var(--navy2);font-size:12.5px;font-weight:600;text-align:center;padding:6px 12px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font:700 20px/1 Oswald,sans-serif;letter-spacing:.04em}
+.logo span{color:var(--gold)}
+header a.cta{background:var(--gold);color:var(--navy2);text-decoration:none;font-weight:700;font-size:14px;padding:9px 16px;border-radius:99px}
+.hero{background:linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:64px 0 72px}
+.hero .tag{display:inline-block;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:4px 12px;font-size:13px;color:#cfd8ea}
+.hero h1{font:700 clamp(38px,9vw,64px)/1.05 Oswald,sans-serif;text-transform:uppercase;margin-top:16px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p{margin-top:16px;max-width:560px;color:#cfd8ea;font-size:17px}
+.hero .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-block;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:12px;font-size:16px}
+.btn.gold{background:var(--gold);color:var(--navy2)}
+.btn.ghost{border:1.5px solid rgba(255,255,255,.5);color:#fff}
+section{padding:64px 0}
+h2{font:700 clamp(28px,6vw,40px)/1.15 Oswald,sans-serif;text-transform:uppercase;color:var(--navy)}
+.lead{color:var(--mute);margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:28px}
+.step{background:var(--bg);border-radius:16px;padding:20px}
+.step b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--gold);font:700 17px Oswald}
+.step h3{margin-top:12px;font-size:17px}
+.step p{color:var(--mute);font-size:14.5px;margin-top:4px}
+.progs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:28px}
+.prog{border:1px solid var(--line);border-radius:18px;padding:22px;position:relative}
+.prog .ex{position:absolute;top:14px;right:14px;font-size:11px;font-weight:700;background:#fff4cc;color:#7a5a00;border-radius:99px;padding:2px 8px}
+.prog h3{font:700 22px/1.2 Oswald,sans-serif;color:var(--navy);text-transform:uppercase}
+.prog ul{list-style:none;margin-top:12px;font-size:14.5px}
+.prog li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.prog li span{color:var(--mute)}
+.prog .price{font:700 26px Oswald;color:var(--navy);margin-top:12px}
+.prog button{margin-top:14px;width:100%;font:inherit;font-weight:700;background:var(--navy);color:#fff;border:0;border-radius:12px;padding:12px;cursor:pointer}
+#signup{background:var(--bg)}
+form{background:#fff;border-radius:20px;padding:24px;margin-top:24px;max-width:620px;box-shadow:0 1px 0 var(--line)}
+label{display:block;font-weight:600;font-size:14px;margin-top:14px}
+input,select,textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form button{margin-top:20px;width:100%;font:inherit;font-weight:700;font-size:17px;background:var(--gold);color:var(--navy2);border:0;border-radius:14px;padding:15px;cursor:pointer}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.done{display:none;background:#fff;border-radius:20px;padding:28px;margin-top:24px;max-width:620px;text-align:center}
+.done h3{font:700 26px Oswald;color:var(--navy);text-transform:uppercase}
+.done p{color:var(--mute);margin-top:8px}
+.owner{background:var(--navy);color:#fff;border-radius:20px;padding:24px;margin-top:28px;max-width:620px}
+.owner h3{font:700 20px Oswald;text-transform:uppercase;color:var(--gold)}
+.owner p{color:#cfd8ea;font-size:14.5px;margin-top:6px}
+.owner table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden}
+.owner th,.owner td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+.owner th{background:#e9edf5;font-weight:700}
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq summary{font-weight:700;cursor:pointer}
+.faq p{color:var(--mute);margin-top:8px}
+footer{background:var(--navy2);color:#aab6cc;padding:36px 0 calc(36px + env(safe-area-inset-bottom));font-size:14px}
+footer .logo{color:#fff}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="sample">Free sample made by Sora · program details are examples until you send the real ones</div>
+<header><div class="wrap"><div class="logo">MAVERICK <span>PD</span></div><a class="cta" href="#signup">Sign up</a></div></header>
+
+<div class="hero"><div class="wrap">
+  <span class="tag">Windsor · 8 years of player development</span>
+  <h1>Train hard.<br><em>Sign up</em> in 1 minute.</h1>
+  <p>Pick a program, fill out one short form, and you're in. No more back-and-forth texting.</p>
+  <div class="btns"><a class="btn gold" href="#signup">Sign up now</a><a class="btn ghost" href="#programs">See programs</a></div>
+</div></div>
+
+<section><div class="wrap">
+  <h2>How it works</h2>
+  <p class="lead">Three steps for parents and players.</p>
+  <div class="steps">
+    <div class="step"><b>1</b><h3>Choose a program</h3><p>See ages, days, times and prices all in one place.</p></div>
+    <div class="step"><b>2</b><h3>Fill out the form</h3><p>Player info and a contact number. Takes about a minute.</p></div>
+    <div class="step"><b>3</b><h3>Get confirmed</h3><p>Maverick gets every sign-up in one list and confirms your spot.</p></div>
+  </div>
+</div></section>
+
+<section id="programs" style="padding-top:0"><div class="wrap">
+  <h2>Programs</h2>
+  <p class="lead">Examples for now. Send your real programs and they go here.</p>
+  <div class="progs">
+    <div class="prog"><span class="ex">EXAMPLE</span><h3>Youth Skills</h3>
+      <ul><li><span>Ages</span>8–12</li><li><span>Days</span>Tue &amp; Thu</li><li><span>Time</span>5:30–7:00 pm</li></ul>
+      <div class="price">$— <small style="font-size:14px;color:var(--mute)">/ session</small></div><button data-p="Youth Skills">Sign up for this</button></div>
+    <div class="prog"><span class="ex">EXAMPLE</span><h3>Teen Development</h3>
+      <ul><li><span>Ages</span>13–17</li><li><span>Days</span>Mon &amp; Wed</li><li><span>Time</span>6:00–8:00 pm</li></ul>
+      <div class="price">$— <small style="font-size:14px;color:var(--mute)">/ session</small></div><button data-p="Teen Development">Sign up for this</button></div>
+    <div class="prog"><span class="ex">EXAMPLE</span><h3>Private Training</h3>
+      <ul><li><span>Ages</span>All ages</li><li><span>Days</span>By appointment</li><li><span>Time</span>1 hour</li></ul>
+      <div class="price">$— <small style="font-size:14px;color:var(--mute)">/ hour</small></div><button data-p="Private Training">Sign up for this</button></div>
+  </div>
+</div></section>
+
+<section id="signup"><div class="wrap">
+  <h2>Sign up</h2>
+  <p class="lead">One form instead of a dozen texts.</p>
+  <form id="f">
+    <label>Program<select id="prog" required><option value="">Choose a program</option><option>Youth Skills</option><option>Teen Development</option><option>Private Training</option></select></label>
+    <div class="row2"><label>Player name<input id="pn" required autocomplete="off" placeholder="First and last name"></label><label>Player age<input id="age" type="number" min="3" max="99" required placeholder="e.g. 11"></label></div>
+    <div class="row2"><label>Parent / guardian<input id="par" autocomplete="off" placeholder="If under 18"></label><label>Phone<input id="ph" type="tel" required placeholder="519-555-0123"></label></div>
+    <label>Email<input id="em" type="email" placeholder="you@email.com"></label>
+    <label>Anything we should know?<textarea id="nt" rows="3" placeholder="Experience, injuries, questions..."></textarea></label>
+    <button type="submit">Send sign-up</button>
+    <p class="note">This is a sample, so nothing is actually sent yet. In the real version, every sign-up goes straight to Maverick's email or a Google Sheet.</p>
+  </form>
+  <div class="done" id="done"><h3>You're signed up! ✅</h3><p id="dmsg"></p><p>Maverick will text you to confirm your spot.</p></div>
+
+  <div class="owner">
+    <h3>What Maverick sees</h3>
+    <p>Every sign-up lands in one list (email or Google Sheet), so nothing gets lost in your texts.</p>
+    <table><thead><tr><th>Player</th><th>Age</th><th>Program</th><th>Phone</th></tr></thead><tbody id="tb"><tr><td colspan="4" style="color:var(--mute)">Try the form above and your test sign-up shows up here.</td></tr></tbody></table>
+  </div>
+</div></section>
+
+<section class="faq"><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Do I need to pay online?</summary><p>Not with this version. You can keep taking payment the way you do now. Online payment can be added later if you want.</p></details>
+  <details><summary>Can parents sign up more than one kid?</summary><p>Yes, they just send the form once per player.</p></details>
+  <details><summary>Can I change the programs and prices myself?</summary><p>Yes, or send them to Sora and he'll update them.</p></details>
+</div></section>
+
+<footer><div class="wrap"><div class="logo">MAVERICK <span style="color:var(--gold)">PLAYER DEVELOPMENT</span></div><p style="margin-top:10px">Windsor, Ontario · Free sample website made by Sora</p></div></footer>
+
+<script>
+document.querySelectorAll('.prog button').forEach(b => b.onclick = () => { document.getElementById('prog').value = b.dataset.p; document.getElementById('signup').scrollIntoView({behavior:'smooth'}); });
+const rows = [];
+document.getElementById('f').onsubmit = e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  rows.push([v('pn'), v('age'), v('prog'), v('ph')]);
+  document.getElementById('tb').innerHTML = rows.map(r => '<tr>' + r.map(c => '<td>' + c.replace(/[&<>"]/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s])) + '</td>').join('') + '</tr>').join('');
+  document.getElementById('dmsg').textContent = v('pn') + ' is signed up for ' + v('prog') + '.';
+  document.getElementById('done').style.display = 'block';
+  e.target.reset();
+};
+</script>
+</body>
+</html>
