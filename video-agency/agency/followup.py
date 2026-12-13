@@ -54,6 +54,9 @@ def _done(con, lead_id, kind):
 
 
 def _blocked(con, lead):
+    from . import exclude
+    if exclude.reason(lead["company_name"], lead["website"]):  # ブランド・大企業には返事以外のもう一度も送らない
+        return True
     return lead["opt_out_status"] or con.execute(
         "SELECT 1 FROM opt_outs WHERE key IN (?, ?)", (lead["dedup_key"], "email:" + (lead["contact_email"] or ""))).fetchone()
 

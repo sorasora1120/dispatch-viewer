@@ -41,11 +41,24 @@ def describe(lead):
            f"{'Facebook/Instagram page' if lead['platform'] else 'no social page found'})"
 
 
+def _excluded(con, r):
+    """日本のお店に外す決まり（exclude.py）を当てる。外したら sending_status='excluded' と理由を残す。"""
+    if r["country"] != "JP":
+        return False
+    from . import exclude
+    why = exclude.reason(r["company_name"], r["website"])
+    if why and r["sending_status"] != "excluded":
+        con.execute("UPDATE leads SET sending_status='excluded', notes=TRIM(IFNULL(notes,'') || ' 外した：' || ?) WHERE id=?", (why, r["id"]))
+        db.log(con, r["id"], "excluded", why)
+    return bool(why)
+
+
 def run_daily(con, limit=DAILY_LIMIT, now=None, country=None):
     """まだ調べていない候補を最大 limit 件調べる。優先度は全件ぶん付けてから高い順に選ぶ。"""
     limit = min(limit, DAILY_LIMIT)
     now = now or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     rows = con.execute("SELECT * FROM leads WHERE researched_at IS NULL AND opt_out_status = 0 AND (? IS NULL OR country = ?)", (country, country)).fetchall()
+    rows = [r for r in rows if not _excluded(con, r)]  # ブランド・大企業・チェーンは調べない（理由は残す）
     scored = sorted(((score.score(dict(r)), r) for r in rows), key=lambda t: -t[0][0])[:limit]
     done = []
     for (total, detail), r in scored:

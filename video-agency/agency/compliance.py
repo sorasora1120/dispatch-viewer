@@ -80,6 +80,10 @@ def can_send(con, lead, cfg, sent_today, cap):
         return False, "送信者の名前・住所・メールが設定されていない"
     if lead["country"] != "JP" or not lead["contact_email"]:
         return False, "日本のメールの相手ではない"
+    from . import exclude  # 送る直前にもう一度（前に調べたお店にも効くように）
+    why = exclude.reason(lead["company_name"], lead["website"])
+    if why:
+        return False, "営業先にしない：" + why.split("（")[0]
     if lead["opt_out_status"]:
         return False, "配信停止"
     if con.execute("SELECT 1 FROM opt_outs WHERE key IN (?, ?)", (lead["dedup_key"], "email:" + lead["contact_email"])).fetchone():

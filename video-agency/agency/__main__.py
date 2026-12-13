@@ -67,9 +67,12 @@ def main(argv):
                 con.commit()
         else:
             login_error = "Gmail の設定がない"
-        if login_error:
+        paused = os.path.exists(os.path.join(HERE, "PAUSED"))  # このファイルがある間は送らない（調べる・確かめる・返信を読むは続ける）
+        if login_error or paused:
             cfg = dict(cfg, AGENCY_SEND="")
         res = sender.run(con, cfg)
+        if paused:
+            res["stopped"] = "一時停止中（video-agency/PAUSED）：" + open(os.path.join(HERE, "PAUSED"), encoding="utf-8").read().strip()[:120]
         if login_error:
             res["stopped"] = login_error
         elif box:  # 興味ありのお店から動画が届いていたら、自動で編集して Sora に送る

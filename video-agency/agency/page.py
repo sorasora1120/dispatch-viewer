@@ -3,7 +3,7 @@ DM は公式に自動で送れないので、タップで「文をコピー → 
 使い方: python3 -m agency.page [エリア ...]（なしなら渋谷・新宿）  → video-agency/send.html（メールアドレスは入れない）"""
 import hashlib, json, os, re
 
-from . import messages, research, score, sources
+from . import exclude, messages, research, score, sources
 
 HERE = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PLAT = [("instagram", r"instagram\.com"), ("tiktok", r"tiktok\.com"), ("x", r"(twitter|x)\.com"), ("facebook", r"facebook\.com"), ("line", r"line\.me")]
@@ -13,6 +13,8 @@ def build(area="shibuya", limit=400):
     rows = []
     for x in sources.load_jp(area):
         lead = sources.jp_to_lead(x, area)
+        if exclude.reason(x["n"], x.get("web")):  # ブランド・大企業・チェーンには DM も送らない
+            continue
         links = {}
         for name, pat in PLAT:
             u = next((u for u in x.get("s", []) if re.search(pat, u)), "")

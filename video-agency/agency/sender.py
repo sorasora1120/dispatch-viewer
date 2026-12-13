@@ -82,6 +82,10 @@ def run(con, cfg=None, smtp_factory=None, now=None):
         return result
     for r in rows:
         ok, why = compliance.can_send(con, r, cfg, sent_today + result["sent"] + result["would_send"], cap)
+        if not ok and why.startswith("営業先にしない"):
+            con.execute("UPDATE leads SET sending_status='excluded' WHERE id=?", (r["id"],))
+            db.log(con, r["id"], "excluded", why)
+            con.commit()
         if not ok:
             result["blocked"][why] = result["blocked"].get(why, 0) + 1
             continue
