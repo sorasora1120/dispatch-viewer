@@ -7,6 +7,8 @@ def daily(con, day=None):
     q = lambda sql, *a: con.execute(sql, a).fetchone()[0]
     researched = q("SELECT COUNT(*) FROM leads WHERE substr(researched_at,1,10)=?", day)
     promising = q("SELECT COUNT(*) FROM leads WHERE substr(researched_at,1,10)=? AND priority_score>=70", day)
+    msgs = q("SELECT COUNT(*) FROM events WHERE kind='message_generated' AND substr(at,1,10)=?", day)
+    rejected = q("SELECT COUNT(*) FROM events WHERE kind='message_rejected' AND substr(at,1,10)=?", day)
     left = q("SELECT COUNT(*) FROM leads WHERE researched_at IS NULL AND opt_out_status=0")
     total = q("SELECT COUNT(*) FROM leads")
     top = con.execute("""SELECT company_name, industry, town, priority_score, social_media_url FROM leads
@@ -15,7 +17,7 @@ def daily(con, day=None):
         f"# 日次レポート {day}", "",
         f"- 新規調査件数：{researched}",
         f"- 有望顧客数（70点以上）：{promising}",
-        "- 営業文作成数：未実装（Phase 2）",
+        f"- 営業文作成数：{msgs}（AIっぽい・重複で作らなかった：{rejected}）",
         "- 自動送信数：0（送信は Phase 3 以降。いまは全件「許可が不明＝送らない」）",
         "- 返信数・興味あり・商談候補：未実装（Phase 3〜4）",
         f"- 候補の合計：{total}（まだ調べていない：{left}）", "",

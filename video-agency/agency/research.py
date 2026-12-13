@@ -55,3 +55,30 @@ def run_daily(con, limit=DAILY_LIMIT, now=None):
         done.append((r["company_name"], total))
     con.commit()
     return done
+
+
+def make_messages(con, limit=DAILY_LIMIT):
+    """調べたお店のうち、まだ文がないものに優先度の高い順で文を作る。文が AI っぽい時と、
+    ほかのお店と同じ文になった時は作らない（notes に理由）。送信はしない。"""
+    import json as _json
+    from . import messages
+    seen = {r[0] for r in con.execute("SELECT generated_message FROM leads WHERE generated_message IS NOT NULL")}
+    rows = con.execute("""SELECT * FROM leads WHERE researched_at IS NOT NULL AND generated_message IS NULL
+                          AND opt_out_status = 0 ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
+    made = []
+    for r in rows:
+        m = messages.generate(dict(r))
+        body = _json.dumps({k: m[k] for k in ("open", "offer", "sms")}, ensure_ascii=False)
+        if m["flags"]:
+            con.execute("UPDATE leads SET notes=? WHERE id=?", ("AIっぽい言い回し: " + ", ".join(m["flags"]), r["id"]))
+            db.log(con, r["id"], "message_rejected", ",".join(m["flags"]))
+            continue
+        if body in seen:
+            db.log(con, r["id"], "message_rejected", "duplicate")
+            continue
+        seen.add(body)
+        con.execute("UPDATE leads SET generated_message=? WHERE id=?", (body, r["id"]))
+        db.log(con, r["id"], "message_generated", "")
+        made.append(r["company_name"])
+    con.commit()
+    return made
