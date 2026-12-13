@@ -117,8 +117,23 @@ def run(con, cfg=None, smtp_factory=None, now=None):
     return result
 
 
-def report_to_self(cfg, text, smtp_factory=None):
-    msg = MIMEText(text, "plain", "utf-8")
+def report_to_self(cfg, text, smtp_factory=None, backup=None):
+    """日次レポートを自分に送る。backup に DB のパスを渡すと、圧縮して添付する（記録のバックアップ。自分の Gmail にだけ）。"""
+    from email.mime.multipart import MIMEMultipart
+    from email.mime.application import MIMEApplication
+    msg = MIMEMultipart()
+    msg.attach(MIMEText(text, "plain", "utf-8"))
+    if backup and os.path.exists(backup):
+        import gzip, sqlite3, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            snap = os.path.join(d, "agency.db")
+            src = sqlite3.connect(backup); dst = sqlite3.connect(snap)
+            src.backup(dst); dst.close(); src.close()  # 書き込み中でも壊れない写し方
+            data = gzip.compress(open(snap, "rb").read())
+        if len(data) < 20 * 1024 * 1024:
+            a = MIMEApplication(data, Name="agency-db.sqlite.gz")
+            a["Content-Disposition"] = 'attachment; filename="agency-db.sqlite.gz"'
+            msg.attach(a)
     msg["Subject"] = "【動画営業】" + text.splitlines()[0].lstrip("# ")
     msg["From"] = msg["To"] = cfg["GMAIL_USER"]
     s = (smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())))()

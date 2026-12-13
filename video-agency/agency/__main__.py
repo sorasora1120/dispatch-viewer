@@ -93,7 +93,7 @@ def main(argv):
             # 公開リポジトリの Actions の画面に出るので、メールアドレスは消す（全部は自分宛てのメールで）
             open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "（メール）", text))
         if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"] and not login_error:  # 日次レポートを自分に送る
-            sender.report_to_self(cfg, text)
+            sender.report_to_self(cfg, text, backup=DB_PATH)  # 記録のバックアップも添付
         if login_error:
             sys.exit(login_error)
     elif cmd == "import-csv" and len(argv) > 1:
