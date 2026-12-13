@@ -93,6 +93,12 @@ def main(argv):
         text = report.daily(con, send=res)
         from . import status
         status.write(con, res)  # 管理画面（dashboard.html）の数字
+        if cfg.get("DISCORD_WEBHOOK"):
+            from . import discord
+            try:
+                print("discord:", discord.post(cfg["DISCORD_WEBHOOK"], discord.summary(status.build(con, res))))
+            except Exception as e:  # Discord が落ちていても本体は止めない（URL は出さない）
+                print("discord: failed", type(e).__name__)
         os.makedirs(os.path.join(HERE, "reports"), exist_ok=True)
         open(os.path.join(HERE, "reports", f"jp-{text.split()[2]}.md"), "w", encoding="utf-8").write(text)
         print(re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "（メール）", text))  # 公開のログにアドレスを出さない
