@@ -13,6 +13,7 @@ INDUSTRY = {
     "Car wash": (17, 12), "Auto body": (15, 10), "Renovation": (17, 12), "Landscaping": (15, 10),
 }
 DEFAULT = (12, 10)
+INDUSTRY.update({"Events": (20, 15), "Real estate": (18, 14), "Photography": (14, 12)})
 LOW = {"Plumbing", "Electrical", "Cleaning", "Dry cleaning", "Printing", "Tires", "Grocery", "Alterations", "Books"}
 
 
@@ -35,6 +36,7 @@ def score(lead):
 
     # 連絡先の適切性・確認状況（15）：お店の公式な窓口（SNSページ・確かめた番号）があるか
     pq = raw.get("pq") or ""
+    if "tiktok" in links or "youtube" in links: freq = max(freq, 14)
     contact = (6 if lead.get("platform") else 0) + (5 if pq == "ok" else 3 if pq in ("one", "yp") else 0) + (4 if lead.get("contact_email") else 0)
 
     parts = {"frequency": freq, "improvement": room, "activity": min(act, 20), "ongoing_need": cont, "contact": min(contact, 15)}

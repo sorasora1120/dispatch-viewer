@@ -1,29 +1,39 @@
-"""Reporting Agent：日次レポート（仕様書 8）。Phase 1 で数えられるものだけ。まだない機能は 0 ではなく「未実装」と書く。"""
+"""Reporting Agent：日次レポート（仕様書 8）。"""
 from datetime import datetime, timezone
 
 
-def daily(con, day=None):
+def daily(con, day=None, send=None):
     day = day or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    send = send or {}
     q = lambda sql, *a: con.execute(sql, a).fetchone()[0]
+    ev = lambda kind: q("SELECT COUNT(*) FROM events WHERE kind=? AND substr(at,1,10)=?", kind, day)
     researched = q("SELECT COUNT(*) FROM leads WHERE substr(researched_at,1,10)=?", day)
     promising = q("SELECT COUNT(*) FROM leads WHERE substr(researched_at,1,10)=? AND priority_score>=70", day)
-    msgs = q("SELECT COUNT(*) FROM events WHERE kind='message_generated' AND substr(at,1,10)=?", day)
-    rejected = q("SELECT COUNT(*) FROM events WHERE kind='message_rejected' AND substr(at,1,10)=?", day)
     left = q("SELECT COUNT(*) FROM leads WHERE researched_at IS NULL AND opt_out_status=0")
     total = q("SELECT COUNT(*) FROM leads")
-    top = con.execute("""SELECT company_name, industry, town, priority_score, social_media_url FROM leads
+    sent = ev("sent")
+    off = f"（送る設定がオフ。オンなら {send['would_send']} 件）" if send.get("would_send") and not send.get("sent") else ""
+    blocked = "、".join(f"{k} {v}" for k, v in send.get("blocked", {}).items()) or "なし"
+    interested = q("SELECT COUNT(*) FROM leads WHERE reply_status='interested'")
+    top = con.execute("""SELECT company_name, industry, town, priority_score, social_media_url, contact_email FROM leads
                          WHERE substr(researched_at,1,10)=? ORDER BY priority_score DESC LIMIT 10""", (day,)).fetchall()
+    hot = con.execute("SELECT company_name, contact_email FROM leads WHERE reply_status='interested' ORDER BY last_contact_date DESC LIMIT 10").fetchall()
     lines = [
         f"# 日次レポート {day}", "",
         f"- 新規調査件数：{researched}",
         f"- 有望顧客数（70点以上）：{promising}",
-        f"- 営業文作成数：{msgs}（AIっぽい・重複で作らなかった：{rejected}）",
-        "- 自動送信数：0（送信は Phase 3 以降。いまは全件「許可が不明＝送らない」）",
-        "- 返信数・興味あり・商談候補：未実装（Phase 3〜4）",
+        f"- 営業文作成数：{ev('message_generated')}（AIっぽい・重複で作らなかった：{ev('message_rejected')}）",
+        f"- 送信許可を確かめた：{ev('verified')}",
+        f"- 自動送信数：{sent}{off}",
+        f"- 送れなかった理由：{blocked}",
+        f"- 返信：{ev('reply')}（興味あり 合計 {interested}・配信停止 合計 {q('SELECT COUNT(*) FROM opt_outs')}）",
+        "- エラー：" + (send.get("stopped") or f"{send.get('errors', 0)} 件"),
         f"- 候補の合計：{total}（まだ調べていない：{left}）", "",
-        "## 優先度の高い10件", "",
-        "| 点 | お店 | 業種 | 町 | SNS |", "|---|---|---|---|---|",
     ]
-    lines += [f"| {r['priority_score']} | {r['company_name']} | {r['industry']} | {r['town']} | {(r['social_media_url'] or '').split(' ')[0]} |" for r in top]
+    if hot:
+        lines += ["## 商談候補（興味あり → Sora が返事する）", ""] + [f"- {r['company_name']}（{r['contact_email']}）" for r in hot] + [""]
+    lines += ["## 優先度の高い10件", "", "| 点 | お店 | 業種 | 町 | SNS・メール |", "|---|---|---|---|---|"]
+    lines += [f"| {r['priority_score']} | {r['company_name']} | {r['industry']} | {r['town']} | "
+              f"{(r['social_media_url'] or '').split(' ')[0] or ('メールあり' if r['contact_email'] else '')} |" for r in top]
     lines += ["", f"翌日の予定：残り {left} 件から最大50件を調査。" if left else "翌日の予定：新しい候補の取り込みが必要。"]
     return "\n".join(lines) + "\n"

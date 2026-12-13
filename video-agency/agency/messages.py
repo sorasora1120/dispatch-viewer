@@ -56,10 +56,29 @@ OFFER = [
 ]
 STOP_SMS = "Reply STOP and I won't text again."
 
-JA = {
-    "open": "{name} さま、はじめまして。Windsor で動画編集を勉強している学生のソラです。{town}のお店を見ていてページを見つけました。{hook_ja}のような短い動画は投稿されていますか？それとも写真が多いですか？",
-    "offer": "もしよければ、お手元の動画から短い動画を1本無料で編集させてください。練習のためなので費用はかかりません。いかがですか？",
+# ---- 日本語（2026-12-13〜 日本のお店。メールで送る）----
+HOOK_JA = {
+    "Restaurant": ["料理ができあがるまでの短い動画", "盛り付けのアップの動画", "厨房の裏側の動画"],
+    "Café": ["ラテアートを注ぐ動画", "ドリンクを作る手元の動画"], "Bakery": ["焼きたてのパンが出てくる動画"],
+    "Desserts": ["スイーツを仕上げる手元の動画"], "Bar": ["カクテルを作る動画", "お店の夜の雰囲気の動画"],
+    "Barber": ["カットのビフォーアフター動画"], "Hair salon": ["カラーやカットのビフォーアフター動画", "スタイリングの短い動画"],
+    "Nails": ["ネイルを仕上げる手元の動画"], "Lashes & brows": ["まつげ・眉のビフォーアフター動画"],
+    "Beauty & spa": ["施術のビフォーアフター動画", "お店の雰囲気が伝わる短い動画"], "Tattoo": ["タトゥーが仕上がるまでのタイムラプス"],
+    "Gym": ["トレーニングの短い動画", "会員さんの変化の動画"], "Yoga & pilates": ["レッスンの雰囲気の動画"], "Dance": ["レッスンの振り付け動画"],
+    "Martial arts": ["練習の様子の動画"], "Clothing": ["新作の着用動画", "コーディネートの短い動画"],
+    "Flowers & gifts": ["花束を作るタイムラプス"], "Pet grooming": ["トリミングのビフォーアフター動画"],
+    "Events": ["イベントのハイライト動画"], "Real estate": ["物件の中を歩いて見せる動画"], "Photography": ["撮影の裏側の動画"],
 }
+SUBJ_JA = ["{name}様　ショート動画のご相談", "{name}様へ　動画編集のご提案（1本無料）", "{name}様　Instagram・TikTok用の短い動画について"]
+OPEN_JA = [
+    "{name}様\n\nはじめまして。ショート動画の編集をしているソラと申します。カナダに留学中の学生で、日本のお店の動画づくりの経験を積みたいと思っています。\n\n{town}のお店を探していて、{name}様のことを知りました。",
+    "{name}様\n\n突然のご連絡失礼します。Instagram や TikTok のショート動画を編集しているソラと申します（カナダに留学中の学生です）。\n\n{town}のお店を調べていて、{name}様を見つけました。",
+]
+BODY_JA = [
+    "{hook}があると、お店の雰囲気がスマホで伝わりやすいと思っています。\n\nもしよければ、お手元のスマホで撮った動画（数本・数十秒で大丈夫です）から、15秒ほどの動画を1本、無料で編集させていただけませんか。練習と実績づくりのためなので、費用はかかりませんし、気に入らなければ使わなくて大丈夫です。",
+    "たとえば{hook}を15秒ほどにまとめると、投稿にそのまま使えます。\n\nお試しとして、お手元の動画から1本だけ無料で編集させてください。撮った動画を送っていただくだけで、2〜3日でお返しします。費用はかかりません。",
+]
+CLOSE_JA = "ご興味があれば、このメールにご返信ください。\n不要でしたら、お手数ですが「不要」とだけご返信いただければ、今後ご連絡はいたしません。"
 
 # AI っぽい・営業っぽい言い回し（Phase 2 の「不自然なAI文章の検出」）。1つでも入っていたら出さない
 AI_PHRASES = [
@@ -68,6 +87,14 @@ AI_PHRASES = [
     "next level", "cutting-edge", "synergy", "skyrocket", "engagement", "dear sir", "dear madam", "to whom it may concern",
     "limited time", "act now", "guaranteed", "100%", "click here", "—",
 ]
+
+
+AI_PHRASES_JA = ["いかがでしょうか！", "爆伸び", "必ず", "絶対に", "今だけ", "限定", "先着", "100%", "売上アップ保証", "革新的", "最先端",
+                 "シームレス", "包括的", "させていただきますでしょうか", "実績多数", "プロが"]
+
+
+def ai_flags_ja(text):
+    return [p for p in AI_PHRASES_JA if p in text]
 
 
 def ai_flags(text):
@@ -98,8 +125,10 @@ def generate(lead):
     name = short_name(lead["company_name"])
     hook = _pick(hooks_for(lead.get("industry") or ""), key, "hook")
     if (lead.get("language") or "en") == "ja":
-        f = dict(name=name, town=town, hook_ja=hook)
-        return {"open": JA["open"].format(**f), "offer": JA["offer"], "sms": "", "flags": []}
+        f = dict(name=lead["company_name"][:30], town=(lead.get("town") or "近く"), hook=_pick(HOOK_JA.get(lead.get("industry") or "", ["お店の雰囲気が伝わる短い動画"]), key, "hj"))
+        subject = _pick(SUBJ_JA, key, "sj").format(**f)
+        body = "\n\n".join([_pick(OPEN_JA, key, "oj").format(**f), _pick(BODY_JA, key, "bj").format(**f), CLOSE_JA])
+        return {"subject": subject, "email": body, "flags": ai_flags_ja(subject + body)}
     f = dict(name=name, town=town, hook=hook)
     parts = [_pick(GREET, key, "g"), _pick(INTRO, key, "i"), _pick(WHY, key, "w"), _pick(ASK, key, "a")]
     opener = " ".join(p.format(**f) for p in parts)

@@ -41,11 +41,6 @@ class Phase2(unittest.TestCase):
         self.assertTrue(m["sms"].endswith("STOP and I won't text again."))
         self.assertEqual(r[1], "not_sent")
 
-    def test_japanese(self):
-        lead = sources.shop_to_lead(shop("テスト", "+15195553333"))
-        lead["language"] = "ja"
-        self.assertIn("テスト さま", messages.generate(lead)["open"])
-
 
 if __name__ == "__main__":
     unittest.main()

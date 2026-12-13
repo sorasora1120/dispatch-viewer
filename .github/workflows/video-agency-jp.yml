@@ -1,0 +1,46 @@
+# 動画編集代行の営業（日本）を毎晩動かす：調査 → 文 → 送信許可の確認 → 送る → 返信 → レポートを自分にメール
+# 送るのは Secrets の AGENCY_SEND が 1 の時だけ。送信者の名前・住所・メールがない時は送らない（特定電子メール法）
+# DB はリポジトリに入れない（メールアドレスを公開しない）。actions/cache に置き、消えても Gmail の送信済みを見て2回送らない
+name: video-agency-jp
+on:
+  schedule:
+    - cron: "17 13 * * *"   # 日本時間 22:17（送るのは夜ではなく翌朝にしたい時は AGENCY_SEND を 0 にして朝の別の時間に）
+  workflow_dispatch:
+concurrency: video-agency-jp
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: video-agency
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: DB とお店のデータを戻す
+        uses: actions/cache/restore@v4
+        with:
+          path: video-agency/data
+          key: va-data-${{ github.run_id }}
+          restore-keys: va-data-
+      - name: お店のデータ（なければ Overture から取る）
+        run: |
+          if [ ! -f data/jp_shibuya.json ]; then pip install -q pyarrow && python -m agency.source_jp shibuya; fi
+      - name: 動かす
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          SENDER_NAME: ${{ secrets.SENDER_NAME }}
+          SENDER_ADDRESS: ${{ secrets.SENDER_ADDRESS }}
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+          AGENCY_SEND: ${{ secrets.AGENCY_SEND }}
+          AGENCY_DAILY_CAP: ${{ secrets.AGENCY_DAILY_CAP }}
+        run: python -m agency jp shibuya
+      - name: DB をしまう
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: video-agency/data
+          key: va-data-${{ github.run_id }}

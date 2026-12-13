@@ -43,3 +43,43 @@ def shop_to_lead(x):
         "town": x.get("t", ""),
         "raw": json.dumps(x, ensure_ascii=False),
     }
+
+
+# ---- 日本（2026-12-13〜「カナダではなく日本で」）----
+JP_IND = [  # Overture の basic_category → 業種（score.INDUSTRY の名前にそろえる）
+    ("ramen|sushi|izakaya|restaurant|eatery", "Restaurant"), ("cafe|coffee", "Café"), ("bakery", "Bakery"), ("dessert|ice_cream", "Desserts"),
+    ("bar|pub", "Bar"), ("barber", "Barber"), ("hair", "Hair salon"), ("nail", "Nails"), ("lash", "Lashes & brows"), ("tattoo", "Tattoo"),
+    ("beauty|esthetic|spa|massage|wellness|personal_care", "Beauty & spa"), ("yoga|pilates", "Yoga & pilates"), ("dance", "Dance"),
+    ("martial|boxing", "Martial arts"), ("fitness|gym", "Gym"), ("fashion|apparel|clothing|boutique|jewel|vintage", "Clothing"),
+    ("florist|flower|gift", "Flowers & gifts"), ("pet", "Pet grooming"), ("event|wedding|party", "Events"),
+    ("real_estate", "Real estate"), ("photograph", "Photography"), ("food", "Restaurant"),
+]
+
+
+def jp_industry(cat):
+    for pat, name in JP_IND:
+        if re.search(pat, cat or ""):
+            return name
+    return cat or ""
+
+
+def load_jp(area="shibuya"):
+    from .source_jp import drop_chains
+    return drop_chains(json.load(open(os.path.join(ROOT, "video-agency", "data", f"jp_{area}.json"), encoding="utf-8")))
+
+
+def jp_to_lead(x, area="shibuya"):
+    social = [u for u in x.get("s", []) if re.search(r"facebook|instagram|tiktok|youtube|twitter|x\.com|line\.me", u)]
+    email = next((e.strip().lower() for e in x.get("e", []) if re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", e.strip(), re.I)), "")
+    lead = {
+        "dedup_key": "jp:" + (email or dedup_key(x["n"], x.get("p", ""), x.get("t", ""))),
+        "company_name": x["n"], "industry": jp_industry(x.get("c")), "website": x.get("web", ""),
+        "social_media_url": " ".join(social), "contact_email": email, "country": "JP", "language": "ja",
+        "lead_source": f"overture_maps jp_{area}", "platform": "email" if email else ("instagram" if any("instagram" in u for u in social) else ""),
+        "phone": x.get("p", ""), "town": x.get("t", ""),
+        "raw": json.dumps({"k": x.get("k"), "pu": "2026-11", "pq": "", "a": x.get("a", ""), "c": x.get("c")}, ensure_ascii=False),
+    }
+    if email:  # 特定電子メール法 第3条の例外：営業のために自分で公表したアドレス。どこで公表されていたかを残す
+        lead["contact_permission_status"] = "published_address"
+        lead["permission_source"] = f"Overture Maps {os.getenv('OVERTURE_RELEASE', '2026-11-18.0')} place {x.get('id', '')}（元はお店自身が登録したページ）"
+    return lead

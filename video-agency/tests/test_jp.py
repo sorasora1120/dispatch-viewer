@@ -1,0 +1,100 @@
+import json, os, sys, unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from agency import compliance, db, mailbox, messages, research, sender, sources  # noqa: E402
+
+CFG = {"SENDER_NAME": "ソラ", "SENDER_ADDRESS": "東京都テスト区1-1", "SENDER_EMAIL": "s@example.com",
+       "GMAIL_USER": "s@example.com", "GMAIL_APP_PASSWORD": "x", "AGENCY_SEND": "1", "AGENCY_DAILY_CAP": "2"}
+
+
+def jp(n, email="", web="https://shop.example", c="hair_salon"):
+    return {"id": n, "n": n, "c": c, "web": web, "s": ["https://instagram.com/x"], "e": [email] if email else [], "p": "", "t": "渋谷区", "a": "", "k": 0.9}
+
+
+class FakeSMTP:
+    def __init__(self, fail=False): self.sent, self.fail = [], fail
+    def login(self, u, p): pass
+    def send_message(self, m):
+        if self.fail: raise OSError("boom")
+        self.sent.append(m)
+    def quit(self): pass
+
+
+class JP(unittest.TestCase):
+    def setUp(self):
+        self.con = db.connect(":memory:")
+
+    def load(self, shops):
+        research.import_leads(self.con, shops, sources.jp_to_lead)
+        research.run_daily(self.con, country="JP")
+        research.make_messages(self.con, country="JP")
+
+    def test_message_ja_no_flags(self):
+        for x in [jp("サロンA", "a@shop.example"), jp("カフェB", "b@shop.example", c="cafe")]:
+            m = messages.generate(sources.jp_to_lead(x))
+            self.assertEqual(m["flags"], [])
+            self.assertIn(x["n"] + "様", m["email"])
+            self.assertIn("不要", m["email"])
+
+    def test_verify(self):
+        lead = {"contact_email": "a@shop.example", "website": "https://shop.example"}
+        ok = lambda url: "<p>お問い合わせ a@shop.example</p>" if url.endswith("contact") else "<p>top</p>"
+        self.assertEqual(compliance.verify_published(lead, ok)[0], "published_verified")
+        ng = lambda url: "<p>a@shop.example 営業メールはお断りします</p>"
+        self.assertEqual(compliance.verify_published(lead, ng)[0], "refused")
+        self.assertEqual(compliance.verify_published(lead, lambda u: None)[0], "unverified")
+        self.assertEqual(compliance.verify_published({"contact_email": "a@x.jp", "website": ""}, ok)[0], "unverified")
+
+    def test_send_only_verified_and_cap_and_once(self):
+        self.load([jp("A", "a@shop.example"), jp("B", "b@shop.example"), jp("C", "c@shop.example"), jp("D", "d@shop.example"), jp("E")])
+        fetch = lambda url: "<p>a@shop.example b@shop.example c@shop.example</p>"  # D は載っていない
+        research.verify_emails(self.con, fetch)
+        smtp = FakeSMTP()
+        r = sender.run(self.con, CFG, smtp_factory=lambda: smtp)
+        self.assertEqual(r["sent"], 2)  # 上限 2
+        self.assertIn("今日の上限", r["blocked"])
+        self.assertTrue(any("確かめられていない" in k for k in r["blocked"]))
+        body = smtp.sent[0].get_payload(decode=True).decode()
+        self.assertIn("住所：東京都テスト区1-1", body)
+        r2 = sender.run(self.con, dict(CFG, AGENCY_DAILY_CAP="9"), smtp_factory=lambda: smtp)
+        self.assertEqual(r2["sent"], 1)  # 残りは C だけ。送ったところには2回送らない
+        self.assertEqual(len({m["To"] for m in smtp.sent}), 3)
+
+    def test_no_sender_info_no_send(self):
+        self.load([jp("A", "a@shop.example")])
+        research.verify_emails(self.con, lambda u: "a@shop.example")
+        r = sender.run(self.con, dict(CFG, SENDER_ADDRESS=""), smtp_factory=FakeSMTP)
+        self.assertEqual(r["sent"], 0)
+
+    def test_dry_run(self):
+        self.load([jp("A", "a@shop.example")])
+        research.verify_emails(self.con, lambda u: "a@shop.example")
+        smtp = FakeSMTP()
+        r = sender.run(self.con, dict(CFG, AGENCY_SEND=""), smtp_factory=lambda: smtp)
+        self.assertEqual((r["sent"], r["would_send"], smtp.sent), (0, 1, []))
+
+    def test_errors_stop(self):
+        self.load([jp(n, f"{n}@shop.example") for n in "ABCDE"])
+        research.verify_emails(self.con, lambda u: " ".join(f"{n}@shop.example" for n in "abcde"))
+        r = sender.run(self.con, dict(CFG, AGENCY_DAILY_CAP="9"), smtp_factory=lambda: FakeSMTP(fail=True))
+        self.assertEqual(r["errors"], 3)
+        self.assertIn("stopped", r)
+
+    def test_reply_classify_and_optout(self):
+        self.assertEqual(mailbox.classify("不要です"), "opt_out")
+        self.assertEqual(mailbox.classify("ぜひお願いします！"), "interested")
+        self.assertEqual(mailbox.classify("どちら様ですか"), "other")
+        self.load([jp("A", "a@shop.example")])
+        research.verify_emails(self.con, lambda u: "a@shop.example")
+        sender.run(self.con, CFG, smtp_factory=FakeSMTP)
+
+        class Box:
+            def replies_from(self, addr): return [{"subject": "Re", "body": "今後は不要です"}]
+        self.assertEqual(mailbox.check_replies(self.con, Box())["opt_out"], 1)
+        self.assertEqual(self.con.execute("SELECT opt_out_status FROM leads").fetchone()[0], 1)
+        research.import_leads(self.con, [jp("A2", "a@shop.example")], sources.jp_to_lead)  # 同じアドレスは入らない
+        self.assertEqual(self.con.execute("SELECT COUNT(*) FROM leads").fetchone()[0], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

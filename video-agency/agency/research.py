@@ -9,14 +9,15 @@ from . import db, score, sources
 DAILY_LIMIT = 50
 
 
-def import_leads(con, shops=None):
+def import_leads(con, shops=None, to_lead=None):
     """候補を DB に入れる。同じ dedup_key と配信停止リストは入れない。"""
     shops = sources.load_shops() if shops is None else shops
+    to_lead = to_lead or sources.shop_to_lead
     opted = {r[0] for r in con.execute("SELECT key FROM opt_outs")}
     added = dup = skipped = 0
     for x in shops:
-        lead = sources.shop_to_lead(x)
-        if lead["dedup_key"] in opted:
+        lead = to_lead(x)
+        if lead["dedup_key"] in opted or ("email:" + lead.get("contact_email", "")) in opted:
             skipped += 1
             continue
         cols = list(lead)
@@ -34,15 +35,17 @@ def import_leads(con, shops=None):
 def describe(lead):
     raw = json.loads(lead["raw"] or "{}")
     where = ", ".join(v for v in (raw.get("a"), lead["town"]) if v)
+    if lead["country"] == "JP":
+        return f"{lead['industry']}（{where or '日本'}）サイト{'あり' if lead['website'] else 'なし'}・SNS{'あり' if lead['social_media_url'] else 'なし'}・メール{'あり' if lead['contact_email'] else 'なし'}"
     return f"{lead['industry']} in {where or 'Windsor-Essex'} (no own website; " \
            f"{'Facebook/Instagram page' if lead['platform'] else 'no social page found'})"
 
 
-def run_daily(con, limit=DAILY_LIMIT, now=None):
+def run_daily(con, limit=DAILY_LIMIT, now=None, country=None):
     """まだ調べていない候補を最大 limit 件調べる。優先度は全件ぶん付けてから高い順に選ぶ。"""
     limit = min(limit, DAILY_LIMIT)
     now = now or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    rows = con.execute("SELECT * FROM leads WHERE researched_at IS NULL AND opt_out_status = 0").fetchall()
+    rows = con.execute("SELECT * FROM leads WHERE researched_at IS NULL AND opt_out_status = 0 AND (? IS NULL OR country = ?)", (country, country)).fetchall()
     scored = sorted(((score.score(dict(r)), r) for r in rows), key=lambda t: -t[0][0])[:limit]
     done = []
     for (total, detail), r in scored:
@@ -57,18 +60,18 @@ def run_daily(con, limit=DAILY_LIMIT, now=None):
     return done
 
 
-def make_messages(con, limit=DAILY_LIMIT):
+def make_messages(con, limit=DAILY_LIMIT, country=None):
     """調べたお店のうち、まだ文がないものに優先度の高い順で文を作る。文が AI っぽい時と、
     ほかのお店と同じ文になった時は作らない（notes に理由）。送信はしない。"""
     import json as _json
     from . import messages
     seen = {r[0] for r in con.execute("SELECT generated_message FROM leads WHERE generated_message IS NOT NULL")}
     rows = con.execute("""SELECT * FROM leads WHERE researched_at IS NOT NULL AND generated_message IS NULL
-                          AND opt_out_status = 0 ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
+                          AND opt_out_status = 0 AND (? IS NULL OR country = ?) ORDER BY priority_score DESC LIMIT ?""", (country, country, limit)).fetchall()
     made = []
     for r in rows:
         m = messages.generate(dict(r))
-        body = _json.dumps({k: m[k] for k in ("open", "offer", "sms")}, ensure_ascii=False)
+        body = _json.dumps({k: m[k] for k in m if k != "flags"}, ensure_ascii=False)
         if m["flags"]:
             con.execute("UPDATE leads SET notes=? WHERE id=?", ("AIっぽい言い回し: " + ", ".join(m["flags"]), r["id"]))
             db.log(con, r["id"], "message_rejected", ",".join(m["flags"]))
@@ -82,3 +85,32 @@ def make_messages(con, limit=DAILY_LIMIT):
         made.append(r["company_name"])
     con.commit()
     return made
+
+
+def verify_emails(con, fetch, limit=DAILY_LIMIT):
+    """メールのあるお店のサイトを見て、送っていいか確かめる（compliance.verify_published）。"""
+    from . import compliance
+    rows = con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_email != '' AND researched_at IS NOT NULL
+                          AND contact_permission_status = 'published_address' ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
+    out = {}
+    for r in rows:
+        status, src = compliance.verify_published(dict(r), fetch)
+        con.execute("UPDATE leads SET contact_permission_status=?, permission_source=?, permission_timestamp=datetime('now') WHERE id=?",
+                    (status, src if status != "unverified" else (r["permission_source"] or "") + " / " + src, r["id"]))
+        db.log(con, r["id"], "verified", f"{status} {src}")
+        out[status] = out.get(status, 0) + 1
+    con.commit()
+    return out
+
+
+def http_fetch(url, timeout=10):
+    """お店のサイトを1ページ読む（失敗は None）。名乗りは一般的な名前にする。"""
+    import urllib.request
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; site-check)"})
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            if "html" not in (res.headers.get("Content-Type") or ""):
+                return None
+            return res.read(600_000).decode(res.headers.get_content_charset() or "utf-8", errors="ignore")
+    except Exception:
+        return None

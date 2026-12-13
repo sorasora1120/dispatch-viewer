@@ -40,6 +40,32 @@ def main(argv):
     elif cmd == "messages":
         print("messages:", len(research.make_messages(con)))
         export_csv(con, os.path.join(HERE, "out", "leads.csv"))
+    elif cmd == "jp":
+        # 日本：取り込み → 調査 → 文 → サイトで送信許可を確かめる → 送る（AGENCY_SEND=1 の時だけ）→ 返信 → レポート
+        from . import sender, sources, mailbox
+        area = argv[1] if len(argv) > 1 else "shibuya"
+        print("import:", research.import_leads(con, sources.load_jp(area), lambda x: sources.jp_to_lead(x, area)))
+        print("researched:", len(research.run_daily(con, country="JP")))
+        print("messages:", len(research.make_messages(con, country="JP")))
+        print("verified:", research.verify_emails(con, research.http_fetch))
+        cfg = sender.config()
+        if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"]:
+            box = mailbox.Box(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
+            print("replies:", mailbox.check_replies(con, box))
+            for r in con.execute("SELECT id, contact_email FROM leads WHERE sending_status='not_sent' AND contact_permission_status='published_verified'").fetchall():
+                if box.ever_sent_to(r[1]):  # DB が消えても2回送らない
+                    con.execute("UPDATE leads SET sending_status='sent' WHERE id=?", (r[0],))
+            con.commit()
+        res = sender.run(con, cfg)
+        print("send:", res)
+        text = report.daily(con, send=res)
+        os.makedirs(os.path.join(HERE, "reports"), exist_ok=True)
+        open(os.path.join(HERE, "reports", f"jp-{text.split()[2]}.md"), "w", encoding="utf-8").write(text)
+        print(text)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(text)
+        if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"]:  # 日次レポートを自分に送る
+            sender.report_to_self(cfg, text)
     elif cmd == "report":
         print(report.daily(con))
     elif cmd == "optout" and len(argv) > 1:

@@ -23,6 +23,15 @@ DB は `data/agency.db`（git に入れない。Phase 5 で Actions から動か
 - AI っぽい・営業っぽい言い回し（elevate・leverage・I hope this message finds you well・ダッシュ など）が入ったら作らない。ほかのお店とまったく同じ文になったら作らない（同じ名前の Kims Nails & Spa が2件あって1件止まった）
 - 送らない（sending_status は not_sent のまま）
 
+## 日本（2026-12-13〜「カナダではなく日本で」）
+`python3 -m agency jp shibuya` ＝ 取り込み → 50件調査 → 文（メール）→ お店のサイトで送信許可を確かめる → 送る → 返信を読む → レポート。毎晩 `.github/workflows/video-agency-jp.yml`（main に入ってから動く）
+- お店：Overture Maps の渋谷駅まわり（`python3.13 -m agency.source_jp shibuya`、エリアは source_jp.AREAS）。動画が合う業種だけ、チェーン（支店名を落として3店以上・大手の名前）と病院・役所は外す。7,853件、メールあり約2,000。メールアドレスの一覧は git に入れない
+- 特定電子メール法：送るのは「お店が営業のために自分で公表しているアドレス」（第3条の例外）だけ。Overture にあるだけでは送らず、**お店のサイトにそのアドレスがあって「広告メールお断り」がない時**だけ published_verified。サイトが SNS・予約サイトだけのお店は送らない
+- メールの最後に送信者の名前・住所・連絡先と「不要なら返信を」（第4条）。返信に「不要」などがあればすぐ配信停止。同じアドレスには1回だけ（Gmail の送信済みも見る）
+- 1日の上限（最初は10）、20秒あけて送る、エラーが3回続くか認証が切れたら止める。AGENCY_SEND=1 がないと送らずに数えるだけ
+- レポートは自分のメールに届く（興味ありのお店＝商談候補は Sora が返事する。値段・契約は Sora）
+- 設定（GitHub の Secrets）：GMAIL_USER・GMAIL_APP_PASSWORD・SENDER_NAME・SENDER_ADDRESS・SENDER_EMAIL・AGENCY_SEND・AGENCY_DAILY_CAP
+
 ## これから（仕様書の順）
 - Phase 3：メール。カナダは CASL（日本の特定電子メール法ではない）。公開されたアドレス＋仕事に関係する内容などの例外か、同意の記録がある相手だけ
 - Phase 4：Meta / X の公式 API。新規の営業 DM は送れない（相手から来た会話の返事だけ）。Meta のアプリ審査・ビジネス認証が必要
