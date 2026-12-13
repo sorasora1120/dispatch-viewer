@@ -282,3 +282,4 @@
   - スキル：.claude/skills の video-agency-status（状況を見る）・sales-reply（返事に返す）・remote-pc
   - PC は消してもいい（メールも send.html も PC なしで動く。動画が届いて編集する時だけつける）
   - 12/13 2回目の試し（v2・新宿）：新宿 6,360件追加、確かめ v2 で 100件中12件が送っていい（前は47件中6件）、送る待ちは36件（今日の上限で止まった）、エラー0。届いた動画を自動でリールにする（agency/clips.py、Sora の Gmail へ、お店への転送は Sora）も追加。PC の「claudeの家」はクラウドの会話から not_available のまま
+- 12/13 夜 「AI 動画制作チーム」の依頼 → video-studio/（営業とは別）。PLAN.md に調査（skills.sh はネットワークで開けず GitHub の元を読んだ。HyperFrames は Apache-2.0 だが PostHog に送る→ HYPERFRAMES_NO_TELEMETRY=1）。スキル6つを入れた（.claude/skills/THIRD_PARTY.md）。作ったもの：studio/qa.py（実物を測る検査）・finish.py（音量・ずれ・尺・形式を直す、NVENC があれば使う）・make.py（1本作る流れ・jobs/・レポート）。今の reel.py の出力は音量 -26.5 LUFS・音が0.2秒長い → finish で直る。テスト3つ OK、日本語のタイトルが化けずに出るのを目で確認。次：字幕（PC）・HyperFrames（PC）・clips.py から make を呼ぶ
