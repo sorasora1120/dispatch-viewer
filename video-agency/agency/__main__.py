@@ -50,6 +50,7 @@ def main(argv):
         print("researched:", len(research.run_daily(con, country="JP")))
         print("messages:", len(research.make_messages(con, country="JP")))
         print("verified:", research.verify_emails(con, research.http_fetch, limit=100, browser=research.browser_fetch)); research.browser_close()
+        print("sends backfilled:", db.backfill_sends(con))
         cfg = sender.config()
         login_error = ""
         if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"]:
@@ -61,6 +62,12 @@ def main(argv):
                 box, login_error = None, f"Gmail にログインできない（{type(e).__name__}）。{hint}"
             if box:
                 print("replies:", mailbox.check_replies(con, box))
+                try:
+                    print("bounced:", mailbox.check_bounces(con, box))
+                except Exception as e:
+                    print("bounce check skipped:", type(e).__name__)
+                for r in con.execute("SELECT s.id, l.reply_status FROM sends s JOIN leads l ON l.id=s.lead_id").fetchall():
+                    con.execute("UPDATE sends SET reply_status=? WHERE id=?", (r[1], r[0]))
                 for r in con.execute("SELECT id, contact_email FROM leads WHERE sending_status='not_sent' AND contact_permission_status='published_verified'").fetchall():
                     if box.ever_sent_to(r[1]):  # DB が消えても2回送らない
                         con.execute("UPDATE leads SET sending_status='sent' WHERE id=?", (r[0],))

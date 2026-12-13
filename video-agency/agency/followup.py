@@ -81,7 +81,9 @@ def run(con, cfg, smtp, live, room, now=None):
     res = {"auto_reply": 0, "followup": 0}
     for lead, kind, subject, body in plan(con, now)[:max(room, 0)]:
         if live:
-            smtp.send_message(_msg(lead, cfg, subject, body))
+            m = _msg(lead, cfg, subject, body)
+            refused = smtp.send_message(m)
+            db.record_send(con, lead, kind, m, refused)
             db.log(con, lead["id"], kind, lead["contact_email"])
             con.commit()
         res[kind] += 1

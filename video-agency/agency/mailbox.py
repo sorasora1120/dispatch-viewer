@@ -72,3 +72,21 @@ def check_replies(con, box):
         db.log(con, r["id"], "reply", kind)
     con.commit()
     return found
+
+
+BOUNCE_FROM = '(from:mailer-daemon OR from:postmaster OR subject:"Delivery Status Notification" OR subject:"Undeliverable" OR subject:"配信不能")'
+
+
+def check_bounces(con, box):
+    """戻ってきたメール（宛先がない等）を見て、sends.delivery を bounced にする。そのアドレスには二度と送らない。"""
+    box.m.select(box.all, readonly=True)
+    n = 0
+    for r in con.execute("SELECT id, lead_id, to_addr FROM sends WHERE delivery='unknown' AND smtp_status='accepted'").fetchall():
+        typ, data = box.m.search(None, "X-GM-RAW", f'"{BOUNCE_FROM} {r["to_addr"]}"')
+        if data and data[0] and data[0].split():
+            con.execute("UPDATE sends SET delivery='bounced', delivery_detail='戻ってきた（mailer-daemon）' WHERE id=?", (r["id"],))
+            con.execute("INSERT OR IGNORE INTO opt_outs(key, reason) VALUES (?, ?)", ("email:" + r["to_addr"], "届かない（bounce）"))
+            db.log(con, r["lead_id"], "bounced", "")
+            n += 1
+    con.commit()
+    return n

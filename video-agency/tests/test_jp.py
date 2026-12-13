@@ -59,6 +59,9 @@ class JP(unittest.TestCase):
         r2 = sender.run(self.con, dict(CFG, AGENCY_DAILY_CAP="9"), smtp_factory=lambda: smtp)
         self.assertEqual(r2["sent"], 1)  # 残りは C だけ。送ったところには2回送らない
         self.assertEqual(len({m["To"] for m in smtp.sent}), 3)
+        rows = self.con.execute("SELECT * FROM sends").fetchall()
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(all(r["subject"] and "住所：" in r["body"] and r["message_id"] and "rfc822msgid" in r["gmail_link"] and r["smtp_status"] == "accepted" for r in rows))
 
     def test_no_sender_info_no_send(self):
         self.load([jp("A", "a@shop.example")])

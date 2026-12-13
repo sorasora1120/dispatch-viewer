@@ -96,7 +96,9 @@ def run(con, cfg=None, smtp_factory=None, now=None):
             if smtp is None:
                 smtp = (smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())))()
                 smtp.login(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
-            smtp.send_message(build(r, cfg))
+            m = build(r, cfg)
+            refused = smtp.send_message(m)
+            db.record_send(con, r, "first", m, refused)
             con.execute("UPDATE leads SET sending_status='sent', last_contact_date=? WHERE id=?", (day, r["id"]))
             db.log(con, r["id"], "sent", r["contact_email"])
             con.commit()
