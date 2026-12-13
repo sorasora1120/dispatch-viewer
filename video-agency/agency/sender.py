@@ -2,7 +2,7 @@
 設定は環境変数（GitHub の Secrets など。コードやリポジトリには書かない）：
   GMAIL_USER, GMAIL_APP_PASSWORD, SENDER_NAME, SENDER_ADDRESS, SENDER_EMAIL, AGENCY_SEND=1（これがない時は送らずに「送るつもりのもの」だけ数える）
   AGENCY_DAILY_CAP（1日の上限。最初は 10）"""
-import json, os, smtplib, ssl, time
+import json, os, re, smtplib, ssl, time
 from email.mime.text import MIMEText
 from email.utils import formataddr, make_msgid
 from datetime import datetime, timezone
@@ -19,12 +19,15 @@ def config(env=None):
     keys = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "SENDER_NAME", "SENDER_ADDRESS", "SENDER_EMAIL", "AGENCY_SEND", "AGENCY_DAILY_CAP")
     cfg = {k: env.get(k, "") for k in keys}
     for line in (env.get("AGENCY_CONFIG") or "").splitlines():
+        line = line.replace("＝", "=")
         if "=" in line:
             k, v = line.split("=", 1)
-            k = k.strip().upper()
+            k = re.sub(r"[\s\u200b-\u200d\ufeff]", "", k).upper()
             if k in cfg and v.strip():
                 cfg[k] = v.strip()
-    cfg["GMAIL_APP_PASSWORD"] = cfg["GMAIL_APP_PASSWORD"].replace(" ", "")
+    # iPhone でコピーすると見えない空白（全角・ノーブレーク・ゼロ幅）が入ることがあるので全部消す
+    cfg["GMAIL_APP_PASSWORD"] = re.sub(r"[\s\u200b-\u200d\ufeff]", "", cfg["GMAIL_APP_PASSWORD"])
+    cfg["GMAIL_USER"] = re.sub(r"[\s\u200b-\u200d\ufeff]", "", cfg["GMAIL_USER"]).lower()
     cfg["SENDER_EMAIL"] = cfg["SENDER_EMAIL"] or cfg["GMAIL_USER"]
     cfg["AGENCY_DAILY_CAP"] = cfg["AGENCY_DAILY_CAP"] or "10"
     return cfg

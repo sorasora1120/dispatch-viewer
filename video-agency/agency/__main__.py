@@ -54,7 +54,9 @@ def main(argv):
             try:
                 box = mailbox.Box(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
             except Exception as e:  # パスワード違いなど → 送らない・止まらずにレポートだけ出す
-                box, login_error = None, f"Gmail にログインできない（{type(e).__name__}）。アプリパスワードと GMAIL_USER を確かめる"
+                pw, user = cfg["GMAIL_APP_PASSWORD"], cfg["GMAIL_USER"]
+                hint = f"パスワードは {len(pw)} 文字（アプリパスワードなら 16）・英小文字だけ: {pw.isalpha() and pw.islower()}・アドレスの終わり: {user.split('@')[-1] if '@' in user else '＠がない'}"
+                box, login_error = None, f"Gmail にログインできない（{type(e).__name__}）。{hint}"
             if box:
                 print("replies:", mailbox.check_replies(con, box))
                 for r in con.execute("SELECT id, contact_email FROM leads WHERE sending_status='not_sent' AND contact_permission_status='published_verified'").fetchall():
