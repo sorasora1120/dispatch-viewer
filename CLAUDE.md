@@ -71,7 +71,7 @@
   AI社員の仕事は Claude がやる（Sora はチャットで日本語で頼むだけ。担当を決めて手順に分けるのは Claude）。Claude は Supabase コネクタ（execute_sql、project_id ggonrzyuntrzrjthufwa）で読み書きする（2026-11-15 接続）。Sora のユーザーID は 74961dcf-045b-4ca9-900c-997ba0a5a422。SQL は RLS を通らないので owner_id を必ず Sora のユーザーIDにし、tasks を作ったら activity_logs にも actor='agent' で記録。送信・投稿・購入はしない（承認と実行は Sora）
   2026-11-15〜 アプリの「AIに頼む」：Sora が書いた文が CEO 担当・pending のタスクになる。Sora がチャットで「AI COMPANY 見て」と言ったら Claude が pending を拾って、担当を決めて仕事をし、結果を description の【結果】に書いて review にする（毎時の予約タスク「AI COMPANY 当番」は Supabase コネクタを付けられず 2026-11-21 に止めた）
 - `video-agency/`：動画編集代行の営業自動化（2026-12-13〜、ユーザーの仕様書 v1.0）。Python＋SQLite。Phase 1＝shops.html のお店を取り込み・重複除外・優先度（100点、SNSの中身は未確認なので推定）・1日50件・日次レポート。送信は Compliance が許可するまでしない（全件 unknown）。使い方は video-agency/README.md
-- `remote-pc/`：日本の家の PC をカナダの iPhone から使う（Chrome リモート デスクトップ、2026-12-13〜）。お母さんは写真2枚と CRD の設定だけ、あとは Sora が遠隔で。PIN・パスワードは書かない（電話で）。Defender・ファイアウォール・ポートは触らない。手順と進み具合は remote-pc/README.md
+- `remote-pc/`：日本の家の PC をカナダの iPhone から使う（Chrome リモート デスクトップ、2026-12-13〜）。2026-12-13「マニュアルわかりにくい・優空が画面見ながら指示する」→ guide.html（ビデオ通話で画面を見ながら言うことを1ステップずつ）、お母さんへは3つのお願いだけ（mom-manual.md）。あとは Sora が遠隔で。PIN・パスワードは書かない（電話で）。Defender・ファイアウォール・ポートは触らない。手順と進み具合は remote-pc/README.md
 - `works/`：古い制作サンプル。今のポートフォリオは `sorasora1120.github.io`
 - `vocab-app/`：別プロジェクト（単語アプリ VisuWord）。触るときは `.github/workflows/ios-*.yml` が動く
 - `icon-options/` は `.git/info/exclude` で除外しているローカルのみのファイル

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家のPCをつなぐ手順</title>
+<meta name="claude:search" content="お母さんのパソコン画面をビデオ通話で見ながら、Chrome リモート デスクトップを設定する手順。ステップごとに「言うこと」「画面に出るもの」「うまくいかない時」があり、終わったらチェックを付ける。最後にお母さんに伝える3つの約束をコピーできる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0d3242);--ink:light-dark(#06222e,#e6f4f9);--sub:light-dark(#3b5a66,#9fbfcb);--acc:#ff2e7e;--say:light-dark(#fff0f5,#3a1426);--line:light-dark(#c4dde6,#1d4a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "M PLUS 1p",system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:34px;line-height:1.15;margin:8px 0 6px;font-weight:800}
+.lead{color:var(--sub);margin:0 0 16px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0 6px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.prog{font-size:14px;color:var(--sub);margin-bottom:18px}
+h2{font-size:15px;color:var(--sub);margin:28px 0 8px;font-weight:700}
+section{background:var(--card);border-radius:16px;padding:16px;margin:0 0 12px;border:1px solid var(--line)}
+section.done{opacity:.55}
+.top{display:flex;gap:12px;align-items:flex-start}
+.n{flex:none;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800}
+.done .n{background:var(--acc);color:#fff}
+h3{margin:4px 0 0;font-size:21px;line-height:1.3}
+.say{background:var(--say);border-radius:12px;padding:12px 14px;margin:12px 0 0;font-size:19px;font-weight:700}
+.say::before{content:"お母さんに言う";display:block;font-size:12px;color:var(--acc);font-weight:700;margin-bottom:2px}
+.say.me::before{content:"自分がやる"}
+.see,.ng{margin:10px 0 0;font-size:16px}
+.see b,.ng b{display:block;font-size:12px;color:var(--sub)}
+.ng{border-top:1px dashed var(--line);padding-top:10px}
+code{font-family:ui-monospace,monospace;background:var(--bg);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+label.ck{display:flex;gap:10px;align-items:center;margin-top:14px;min-height:44px;font-weight:700;cursor:pointer}
+label.ck input{width:24px;height:24px;accent-color:var(--acc)}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.rules{white-space:pre-line;font-size:18px;font-weight:700}
+.small{font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>家のPCを<br>iPhoneにつなぐ</h1>
+<p class="lead">お母さんと LINE のビデオ通話をして、スマホのカメラをパソコンの画面に向けてもらう。画面を見ながら、上から順に言っていけば終わる。</p>
+<div class="bar"><i id="bar"></i></div>
+<div class="prog" id="prog"></div>
+<div id="list"></div>
+
+<h2>最後にお母さんに送る（LINE）</h2>
+<section>
+<div class="rules" id="rules">パソコンのお願い 3つ
+① パソコンは消さないでね（画面が黒くなっても大丈夫）
+② 停電したら、電源ボタンを1回押してね
+③ 画面が勝手に変な動きをしてて、優空じゃなさそうなら、Wi-Fi を切って連絡してね</div>
+<p><button id="copy">コピー</button> <span class="small" id="cmsg"></span></p>
+</section>
+<p class="small">このあとの設定（スリープしない・自動で動く仕事）は、つながってから自分で遠隔でやる。手順は remote-pc/README.md の E から。</p>
+</main>
+<script>
+{
+const steps = [
+ {g:"通話の前に（自分だけ）", t:"Google の2段階認証がオンか見る", me:"Google アプリ → 右上のアイコン →「Google アカウントを管理」→「セキュリティ」→「2段階認証プロセス」がオン", ng:"オフならオンにする（つなげる人を自分だけにするため）"},
+ {t:"iPhone にアプリを入れる", me:"App Store で「Chrome リモート デスクトップ」（Google LLC）を入れて、自分の Google でログイン"},
+ {t:"仮の PIN（6けたの数字）を決める", me:"お母さんに口で言う番号。あとで自分だけの番号に変えるので、いつも使う番号にはしない"},
+ {t:"ビデオ通話をかける", say:"パソコンの電源を入れて、スマホのカメラをパソコンの画面に向けて持っててほしい", see:"いつもの画面（デスクトップ）が見えれば OK"},
+ {g:"お母さんの操作（画面を見ながら）", t:"Chrome を開く", say:"赤・黄・緑の丸いマークを、2回カチカチって押して", see:"Chrome が開く", ng:"マークがない時：「青と緑の波のマーク（Edge）を開いて」→ 上の白い所に <code>google.com/chrome</code> →「Chrome をダウンロード」→ 右上に出たのを押す →「はい」→ 待つと Chrome が開く"},
+ {t:"ページを開く", say:"上の白い長い所を1回押して、今から言う文字を入れて、最後に Enter", see:"入れる文字：<code>remotedesktop.google.com/access</code>（1文字ずつ読む）", ng:"Google の検索結果が出たら、一番上の「Chrome リモート デスクトップ」を押してもらう"},
+ {t:"ぼくの Google でログイン", say:"メールのところに、言う通りに入れて「次へ」。パスワードも言うね", see:"自分の iPhone に「ログインしようとしていますか？」→ 自分が「はい」を押す", ng:"「同期を有効にしますか？」などが出たら「キャンセル」か「このまま使う」"},
+ {t:"ダウンロードしてインストール", say:"青い下向きの矢印を押して。次に「同意してインストール」を押して", see:"「このアプリがデバイスに変更を加えることを許可しますか？」が出る →「はい」と言う（何回か出る）", ng:"矢印がない・違う画面の時は、そのまま画面を見せてもらって考える"},
+ {t:"名前", say:"「次へ」を押して", see:"「名前を選択」の画面。名前はそのままでいい"},
+ {t:"PIN を入れる", say:"6けたの数字を言うから、上と下に同じのを2回入れて「起動」を押して", see:"また「はい」が出たら「はい」。最後にパソコンの名前の下に「オンライン」"},
+ {g:"その場でテスト（通話は切らない）", t:"iPhone からつなぐ", me:"アプリ → パソコンの名前 → 仮の PIN", see:"お母さんのカメラの画面で、マウスが勝手に動いたら成功", ng:"出てこない時：アプリを下に引っぱって更新。1〜2分待つ"},
+ {t:"PIN を自分だけの番号に変える", me:"つないだまま、PC の Chrome で <code>remotedesktop.google.com/access</code> → パソコンの横の鉛筆 →「PIN を変更」", ng:"誕生日など、わかりやすい番号はさける"},
+ {t:"再起動してもつながるか", me:"PC のスタート → 電源 →「再起動」→ 2〜3分待ってもう一度つなぐ", see:"Windows のサインイン画面が出る → パスワード（または PIN）でサインインできれば OK", ng:"Windows のパスワードはお母さんに口で聞く（LINE に書かない）"},
+ {t:"お母さんに3つのお願いを言う", say:"ありがとう！パソコンは消さないでね。停電したら電源ボタンを1回。変な動きをしてたら Wi-Fi を切って連絡して", see:"下の文をコピーして LINE でも送っておく"},
+];
+const KEY = "remote-pc-guide-v1";
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const list = document.getElementById("list");
+list.innerHTML = steps.map((s, i) => `${s.g ? `<h2>${s.g}</h2>` : ""}<section id="s${i}">
+ <div class="top"><div class="n">${i + 1}</div><h3>${s.t}</h3></div>
+ ${s.say ? `<div class="say">「${s.say}」</div>` : ""}
+ ${s.me ? `<div class="say me">${s.me}</div>` : ""}
+ ${s.see ? `<p class="see"><b>画面に出るもの</b>${s.see}</p>` : ""}
+ ${s.ng ? `<p class="ng"><b>うまくいかない時</b>${s.ng}</p>` : ""}
+ <label class="ck"><input type="checkbox" data-i="${i}">できた</label></section>`).join("");
+function draw() {
+  let c = 0;
+  steps.forEach((s, i) => {
+    const on = !!done[i]; c += on;
+    document.getElementById("s" + i).classList.toggle("done", on);
+    list.querySelector(`input[data-i="${i}"]`).checked = on;
+  });
+  document.getElementById("bar").style.width = (c / steps.length * 100) + "%";
+  document.getElementById("prog").textContent = `${c} / ${steps.length} できた`;
+}
+list.addEventListener("change", e => {
+  const i = e.target.dataset.i; if (i == null) return;
+  done[i] = e.target.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (err) {}
+  draw();
+  if (e.target.checked) { const nx = document.getElementById("s" + (+i + 1)); if (nx) nx.scrollIntoView({behavior: "smooth", block: "start"}); }
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  const m = document.getElementById("cmsg");
+  try { await navigator.clipboard.writeText(document.getElementById("rules").textContent); m.textContent = "コピーした"; }
+  catch (e) { m.textContent = "長押しで選んでコピーしてね"; }
+});
+draw();
+}
+</script>
+</body>
+</html>
