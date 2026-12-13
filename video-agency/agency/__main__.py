@@ -49,7 +49,7 @@ def main(argv):
                 print("import", area, research.import_leads(con, sources.load_jp(area), lambda x, a=area: sources.jp_to_lead(x, a)))
         print("researched:", len(research.run_daily(con, country="JP")))
         print("messages:", len(research.make_messages(con, country="JP")))
-        print("verified:", research.verify_emails(con, research.http_fetch))
+        print("verified:", research.verify_emails(con, research.http_fetch, limit=100))
         cfg = sender.config()
         login_error = ""
         if cfg["GMAIL_USER"] and cfg["GMAIL_APP_PASSWORD"]:

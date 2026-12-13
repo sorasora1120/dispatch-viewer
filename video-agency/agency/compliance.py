@@ -13,11 +13,31 @@ REFUSE = re.compile(r"(広告|営業|勧誘|宣伝|セールス)[^。\n]{0,20}(�
 CONTACT_PATHS = ["", "contact", "contact/", "company", "about", "access", "inquiry", "otoiawase"]
 
 
+LINK_WORDS = re.compile(r"(contact|inquiry|otoiawase|toiawase|company|about|access|info|shop|お問い?合わ?せ|会社概要|店舗|アクセス|ご予約|連絡)", re.I)
+
+
+def _norm(html):
+    """info[at]shop.jp・info＠shop.jp・info (at) shop.jp のような書き方も @ にそろえる。"""
+    h = (html or "").lower().replace("＠", "@").replace("&#64;", "@").replace("%40", "@")
+    return re.sub(r"\s*[\[(（]\s*at\s*[\])）]\s*", "@", h)
+
+
 def check_page(html, email):
     """そのページにアドレスがあり、断りの文がないか。(found, refused)"""
     text = re.sub(r"<[^>]+>", " ", html or "")
-    found = email.lower() in (html or "").lower()
+    found = email.lower() in _norm(html)
     return found, bool(REFUSE.search(text))
+
+
+def inner_links(html, base):
+    """トップページから、問い合わせ・会社概要などのページへのリンク（同じサイトの中だけ・4つまで）。"""
+    from urllib.parse import urljoin, urlparse
+    host, out = urlparse(base).netloc, []
+    for href, label in re.findall(r"<a[^>]+href=[\"']([^\"'#]+)[\"'][^>]*>(.*?)</a>", html or "", re.I | re.S):
+        url = urljoin(base + "/", href)
+        if urlparse(url).netloc == host and LINK_WORDS.search(href + " " + re.sub(r"<[^>]+>", "", label)) and url not in out:
+            out.append(url)
+    return out[:4]
 
 
 def verify_published(lead, fetch):
@@ -27,10 +47,19 @@ def verify_published(lead, fetch):
         return "unverified", "サイトが SNS・予約サイトなので確かめられない"
     if not email or not site.startswith("http"):
         return "unverified", "サイトがないので確かめられない"
-    refused_any = False
-    for path in CONTACT_PATHS:
-        url = f"{site}/{path}" if path else site
+    from urllib.parse import urlparse
+    u = urlparse(site)
+    root = f"{u.scheme}://{u.netloc}"
+    urls = [site] + ([root] if root != site else []) + [f"{root}/{p}" for p in CONTACT_PATHS if p]
+    refused_any, seen, i = False, set(), 0
+    while i < len(urls) and i < 16:
+        url = urls[i]; i += 1
+        if url in seen:
+            continue
+        seen.add(url)
         html = fetch(url)
+        if html and url in (site, root):
+            urls[i:i] = [x for x in inner_links(html, url) if x not in seen]
         if not html:
             continue
         found, refused = check_page(html, email)

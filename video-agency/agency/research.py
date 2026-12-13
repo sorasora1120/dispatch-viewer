@@ -87,14 +87,23 @@ def make_messages(con, limit=DAILY_LIMIT, country=None):
     return made
 
 
-def verify_emails(con, fetch, limit=DAILY_LIMIT):
-    """メールのあるお店のサイトを見て、送っていいか確かめる（compliance.verify_published）。"""
+def verify_emails(con, fetch, limit=DAILY_LIMIT, budget_s=1500):
+    """メールのあるお店のサイトを見て、送っていいか確かめる（compliance.verify_published）。
+    12/13 から調べ方を広げた（[v2]：トップのリンクをたどる・info[at] も拾う）ので、前に見つからなかったお店ももう1回だけ見る。
+    Actions の時間を使いすぎないよう budget_s 秒で止める（続きは次の日）。"""
+    import time
     from . import compliance
     rows = con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_email != '' AND researched_at IS NOT NULL
-                          AND contact_permission_status = 'published_address' ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
-    out = {}
+                          AND (contact_permission_status = 'published_address'
+                               OR (contact_permission_status = 'unverified' AND IFNULL(permission_source,'') NOT LIKE '%[v2]%'
+                                   AND IFNULL(permission_source,'') NOT LIKE '%SNS・予約サイト%'))
+                          ORDER BY priority_score DESC LIMIT ?""", (limit,)).fetchall()
+    out, t0 = {}, time.time()
     for r in rows:
+        if time.time() - t0 > budget_s:
+            break
         status, src = compliance.verify_published(dict(r), fetch)
+        src += " [v2]"
         con.execute("UPDATE leads SET contact_permission_status=?, permission_source=?, permission_timestamp=datetime('now') WHERE id=?",
                     (status, src if status != "unverified" else (r["permission_source"] or "") + " / " + src, r["id"]))
         db.log(con, r["id"], "verified", f"{status} {src}")
@@ -103,7 +112,7 @@ def verify_emails(con, fetch, limit=DAILY_LIMIT):
     return out
 
 
-def http_fetch(url, timeout=10):
+def http_fetch(url, timeout=8):
     """お店のサイトを1ページ読む（失敗は None）。名乗りは一般的な名前にする。"""
     import urllib.request
     try:
