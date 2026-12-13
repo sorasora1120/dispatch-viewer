@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="gsap.min.js"></script>
+<style>
+@font-face{font-family:"JP";src:url("fonts/__FONT__");font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#1d1a16}
+#root{width:100%;height:100%;font-family:"JP",sans-serif}
+#kicker{position:absolute;left:96px;top:760px;color:#e8b25c;font-size:48px;font-weight:700;letter-spacing:.08em}
+#title{position:absolute;left:96px;top:840px;width:888px;color:#fff;font-size:120px;font-weight:800;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}
+#bar{position:absolute;left:96px;top:1120px;width:0;height:10px;background:#e8b25c}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__SEC__" data-width="1080" data-height="1920">
+  <div id="kicker" class="clip" data-start="0" data-duration="__SEC__" data-track-index="0">__KICKER__</div>
+  <h1 id="title" class="clip" data-start="0" data-duration="__SEC__" data-track-index="1">__TITLE__</h1>
+  <div id="bar" class="clip" data-start="0" data-duration="__SEC__" data-track-index="2"></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#kicker",{opacity:0,y:30},{opacity:1,y:0,duration:.5,ease:"power3.out"},0.1)
+  .fromTo("#title",{opacity:0,y:60},{opacity:1,y:0,duration:.7,ease:"power3.out"},0.3)
+  .to("#bar",{width:420,duration:.6,ease:"power2.inOut"},0.8);
+window.__timelines["main"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>

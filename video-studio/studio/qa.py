@@ -37,7 +37,8 @@ def detect(path):
             "silence": re.findall(r"silence_start: ([\d.]+)", e)}
 
 
-def check(path, seconds=None, width=None, height=None, need_audio=True, allow_silence=False):
+def check(path, seconds=None, width=None, height=None, need_audio=True, allow_silence=False, allow_freeze=False):
+    """allow_freeze：テロップのカードなど、止まって見せる部分がある時。"""
     out = {"file": path, "problems": [], "facts": {}}
     pr = probe(path)
     if not pr:
@@ -81,7 +82,7 @@ def check(path, seconds=None, width=None, height=None, need_audio=True, allow_si
     f["black_at"], f["freeze_at"] = d["black"], d["freeze"]
     if d["black"]:
         P(f"黒い画面 {len(d['black'])} か所（{', '.join(d['black'][:3])} 秒）")
-    if d["freeze"]:
+    if d["freeze"] and not allow_freeze:
         P(f"止まった画面 {len(d['freeze'])} か所（{', '.join(d['freeze'][:3])} 秒）")
     if a and d["silence"] and not allow_silence:
         f["silence_at"] = d["silence"]
@@ -106,7 +107,8 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("file"); ap.add_argument("--seconds", type=float); ap.add_argument("--width", type=int); ap.add_argument("--height", type=int)
+    ap.add_argument("--no-audio", action="store_true"); ap.add_argument("--allow-freeze", action="store_true")
     a = ap.parse_args()
-    r = check(a.file, a.seconds, a.width, a.height)
+    r = check(a.file, a.seconds, a.width, a.height, need_audio=not a.no_audio, allow_freeze=a.allow_freeze)
     print(json.dumps(r, ensure_ascii=False, indent=1))
     sys.exit(0 if r["ok"] else 1)
