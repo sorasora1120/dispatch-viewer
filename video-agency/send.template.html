@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>動画営業 DM</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0d3242);--ink:light-dark(#06222e,#e6f4f9);--sub:light-dark(#3b5a66,#9fbfcb);--acc:#ff2e7e;--line:light-dark(#c4dde6,#1d4a5c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Hiragino Sans",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 14px 60px}
+h1{font-size:28px;margin:6px 0 4px}
+.sub{color:var(--sub);font-size:14px;margin:0 0 12px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.stats b{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px}
+.card.sent{opacity:.55}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.top b{font-size:17px}
+.meta{color:var(--sub);font-size:13px}
+.msg{background:var(--bg);border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns button{font:inherit;font-weight:700;min-height:44px;padding:6px 12px;border-radius:10px;border:0;background:var(--acc);color:#fff}
+.btns button.alt{background:var(--line);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>動画営業 DM</h1>
+<p class="sub">ボタンを押すと文がコピーされてアプリが開く → 貼って送る。送ると印が付いて次へ。1日20件まで（送りすぎるとアカウントが止まる）。メールはサーバーが自動で送るので、ここは SNS だけ。</p>
+<div class="stats" id="stats"></div>
+<div class="tabs" id="tabs"></div>
+<div id="list"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const D = /*DATA*/[];
+const KEY = "va-dm-v1", LABEL = {instagram:"Instagram", tiktok:"TikTok", x:"X", facebook:"Facebook", line:"LINE"};
+let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+let tab = "today";
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sentToday = () => Object.values(st).filter(v => v.d === today()).length;
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 1800); }
+function items() {
+  if (tab === "sent") return D.filter(r => st[r.id]).sort((a, b) => (st[b.id].at || 0) - (st[a.id].at || 0));
+  const left = D.filter(r => !st[r.id] || st[r.id].skip === undefined && !st[r.id].d);
+  return tab === "today" ? left.slice(0, Math.max(0, 20 - sentToday())) : left;
+}
+function draw() {
+  const n = Object.values(st).filter(v => v.d).length;
+  document.getElementById("stats").innerHTML = `<b>今日 ${sentToday()} / 20</b><b>送った ${n}</b><b>リスト ${D.length}</b>`;
+  document.getElementById("tabs").innerHTML = [["today","今日の分"],["all","全部"],["sent","送った"]].map(([k, t]) => `<button class="${tab===k?"on":""}" data-tab="${k}">${t}</button>`).join("");
+  const list = items();
+  document.getElementById("list").innerHTML = list.length ? list.map(r => `<div class="card ${st[r.id] && st[r.id].d ? "sent" : ""}">
+    <div class="top"><b>${esc(r.n)}</b><span class="meta">${esc(r.c)}・${esc(r.t)}</span></div>
+    ${st[r.id] && st[r.id].d ? `<div class="meta">${esc(LABEL[st[r.id].p] || "")} で送った ${esc(st[r.id].d)}</div>` : ""}
+    <div class="msg">${esc(r.m)}</div>
+    <div class="btns">${Object.entries(r.l).map(([p, u]) => `<button data-id="${esc(r.id)}" data-p="${p}">${LABEL[p]}</button>`).join("")}
+    ${st[r.id] && st[r.id].d ? `<button class="alt" data-undo="${esc(r.id)}">印を消す</button>` : `<button class="alt" data-skip="${esc(r.id)}">とばす</button>`}</div></div>`).join("")
+    : `<p class="sub">${tab === "today" ? "今日の分は終わり。また明日。" : "まだない"}</p>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; draw(); return; }
+  if (b.dataset.skip) { st[b.dataset.skip] = {skip: 1, at: Date.now()}; save(); draw(); return; }
+  if (b.dataset.undo) { delete st[b.dataset.undo]; save(); draw(); return; }
+  const r = D.find(x => x.id === b.dataset.id); if (!r) return;
+  try { await navigator.clipboard.writeText(r.m); toast("文をコピーした。貼って送ってね"); } catch (err) { toast("コピーできなかった。文を長押しでコピー"); }
+  st[r.id] = {d: today(), p: b.dataset.p, at: Date.now()}; save();
+  window.location.href = r.l[b.dataset.p];
+  setTimeout(draw, 300);
+});
+draw();
+}
+</script>
+</body>
+</html>

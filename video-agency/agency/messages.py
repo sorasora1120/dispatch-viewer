@@ -80,6 +80,21 @@ BODY_JA = [
 ]
 CLOSE_JA = "ご興味があれば、このメールにご返信ください。\n不要でしたら、お手数ですが「不要」とだけご返信いただければ、今後ご連絡はいたしません。"
 
+DM_JA = [
+    "はじめまして！カナダに留学中の学生で、ショート動画の編集をしているソラです。{name}さんの投稿を見てメッセージしました。{hook}みたいな短い動画って、投稿されたりしてますか？",
+    "こんにちは！ショート動画の編集を勉強しているソラといいます（カナダに留学中の学生です）。{town}のお店を見ていて{name}さんを知りました。{hook}って撮ったりしますか？",
+    "はじめまして、ソラです。カナダで留学しながら、Instagram や TikTok の短い動画の編集をしています。{name}さん、{hook}を出したらすごく合いそうだなと思ってメッセージしました。動画の投稿ってされてますか？",
+]
+
+
+def dm_ja(lead):
+    """SNS の最初の DM（日本語）。売り込まない：自己紹介＋その業種の動画の例で質問1つ。"""
+    key = lead["dedup_key"]
+    f = dict(name=short_name(lead["company_name"]), town=lead.get("town") or "近く",
+             hook=_pick(HOOK_JA.get(lead.get("industry") or "", ["お店の雰囲気が伝わる短い動画"]), key, "hj"))
+    return _pick(DM_JA, key, "dj").format(**f)
+
+
 # AI っぽい・営業っぽい言い回し（Phase 2 の「不自然なAI文章の検出」）。1つでも入っていたら出さない
 AI_PHRASES = [
     "i hope this message finds you well", "i hope this finds you well", "elevate", "leverage", "unlock", "game-changer",
