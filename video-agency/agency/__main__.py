@@ -72,6 +72,13 @@ def main(argv):
         res = sender.run(con, cfg)
         if login_error:
             res["stopped"] = login_error
+        elif box:  # 興味ありのお店から動画が届いていたら、自動で編集して Sora に送る
+            from . import clips
+            try:
+                res["clips"] = clips.run(con, box, cfg, lambda: __import__("smtplib").SMTP_SSL("smtp.gmail.com", 465))
+            except Exception as e:
+                res["clips"] = {"made": 0, "links": [], "failed": [f"エラー {type(e).__name__}"]}
+            print("clips:", {k: (v if k == "made" else len(v)) for k, v in res["clips"].items()})
         print("send:", res)
         text = report.daily(con, send=res)
         os.makedirs(os.path.join(HERE, "reports"), exist_ok=True)

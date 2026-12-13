@@ -30,6 +30,9 @@ jobs:
           for a in shibuya shinjuku; do
             if [ ! -f data/jp_$a.json ]; then pip install -q pyarrow && python -m agency.source_jp $a; fi
           done
+      - name: 動画の編集に使う ffmpeg と日本語のフォント
+        run: |
+          (which ffmpeg && fc-list | grep -qi ipa) || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-ipafont-gothic >/dev/null)
       - name: 動かす
         env:
           AGENCY_CONFIG: ${{ secrets.AGENCY_CONFIG }}

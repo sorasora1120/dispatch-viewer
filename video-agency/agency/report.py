@@ -29,6 +29,9 @@ def daily(con, day=None, send=None):
         f"- 送れなかった理由：{blocked}",
         f"- 返信：{ev('reply')}（興味あり 合計 {interested}・配信停止 合計 {q('SELECT COUNT(*) FROM opt_outs')}）",
         "- エラー：" + (send.get("stopped") or f"{send.get('errors', 0)} 件"),
+        *([f"- 届いた動画で作ったリール：{send['clips']['made']}（Sora の Gmail に送った）"
+           + (f"・リンクで届いた（開いて PC か Claude で）：{'、'.join(send['clips']['links'])}" if send['clips']['links'] else "")
+           + (f"・作れなかった：{'、'.join(send['clips']['failed'])}" if send['clips']['failed'] else "")] if send.get("clips") else []),
         f"- 候補の合計：{total}（まだ調べていない：{left}）", "",
     ]
     if hot:
