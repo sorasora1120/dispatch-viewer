@@ -263,3 +263,4 @@
 ## 2026-12-13 AI Video Agency（動画編集代行の営業自動化）Phase 1
 - ユーザーの仕様書 v1.0 → `video-agency/`（Python＋SQLite）。shops.html の580店を取り込み（重複7）、優先度100点（SNSの中身は見ていないので業種・リンクから推定）、1日50件を調査、reports/2026-12-13.md と out/leads.csv。テスト7つ通過
 - 送信はまだしない（全件「許可が不明」）。Windsor のお店なのでメールは CASL、Meta/X の新規営業DMは公式APIでもできない。Claude API のキーはまだない（文章生成は Phase 2）
+- 12/13 日本の家の Windows PC をカナダの iPhone から使う（Chrome リモート デスクトップ）→ `remote-pc/`：手順（README、お母さんに LINE で送る文を1ステップずつ）・01-check（見るだけ）・02-setup（スリープしない・10分でロック、前の設定を保存）・03-restore・04-startup-task（起動時に動く仕事、パスワードを保存しない S4U）・mom-manual.md。PC にはまだ触れていない・未確認。次：お母さんの B（写真2枚）から
