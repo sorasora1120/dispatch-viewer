@@ -259,3 +259,8 @@
 - 12/02 英語の縦長ショート動画（Web制作の宣伝・28秒）を作った：sns/video/web-design-reel-1.mp4。台本→AIの声（Kokoro、af_heart、無料・ローカル。モデルは GitHub の kokoro-onnx releases から）→見本4つを iframe でスクロールして Playwright で1コマずつ撮る→ffmpeg で声＋音楽（Mixkit 無料 801番）を合わせる。$250 は最初の3店の値段（ふつう$400）
 - 12/02「AIで作り上げるんじゃなくて素材を集めて編集して」→ 2本目 sns/video/web-design-reel-2.mp4：Mixkit の無料実写（48714 店員・43270 スマホ・810 ラテ・43241 床屋・42469 ピザ・15901 レジ・3574 コーヒー）＋見本サイトの画面録画（Playwright で 360x640×3）を ffmpeg でカット編集、テロップ（PNG）・字幕・AIの声・音楽
 - 12/02 電話が効かない→ fb.html（Facebook でゆっくり仲良くなる・547店・段階と例文・1日5店）
+- 12/10 fb.html 方針変更（最初は売り込まない：A 自然な会話・B お店の質問・C は興味がある時だけ）、返信率などの数字。12/11〜 Facebook の送信制限 → 1日5〜10店、📮 送れた？タブ、Instagram・SMS のボタン、返事に困ったら（8パターン）
+- 12/13 Facebook のデータ（メッセージ）で照らし合わせ：チャットがある91店を「届いてた」、ないのは「送れてなかった」で今日やることへ（中身は入れない）。約100店に DM・人の返事は約25店・困りごと2店（Maverick・Windsor Tea Emporium）
+- 12/13 Maverick Player Development（野球の育成）が「無料で作っていい」→ 見本 previews/maverick（sorasora1120.github.io/p/maverick/、プログラムは EXAMPLE のまま。本物の内容とメールを待っている）
+- 12/13 MIPPE! に運営4人の写真と紹介文（本人の文。大学名は出さない）
+- 12/13 Sora Sales Agent（fb.html の次。PC の Python＋SQLite、AI 返信案は PC の Claude Code、送信機能なし）を段階1〜4まで作った。非公開リポジトリ sora-sales-agent に置く予定（GitHub で Sora が作る必要あり）。fb.html に「💾 バックアップを書き出す／戻す」
