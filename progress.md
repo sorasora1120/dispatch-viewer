@@ -259,3 +259,7 @@
 - 12/02 英語の縦長ショート動画（Web制作の宣伝・28秒）を作った：sns/video/web-design-reel-1.mp4。台本→AIの声（Kokoro、af_heart、無料・ローカル。モデルは GitHub の kokoro-onnx releases から）→見本4つを iframe でスクロールして Playwright で1コマずつ撮る→ffmpeg で声＋音楽（Mixkit 無料 801番）を合わせる。$250 は最初の3店の値段（ふつう$400）
 - 12/02「AIで作り上げるんじゃなくて素材を集めて編集して」→ 2本目 sns/video/web-design-reel-2.mp4：Mixkit の無料実写（48714 店員・43270 スマホ・810 ラテ・43241 床屋・42469 ピザ・15901 レジ・3574 コーヒー）＋見本サイトの画面録画（Playwright で 360x640×3）を ffmpeg でカット編集、テロップ（PNG）・字幕・AIの声・音楽
 - 12/02 電話が効かない→ fb.html（Facebook でゆっくり仲良くなる・547店・段階と例文・1日5店）
+
+## 2026-12-13 AI Video Agency（動画編集代行の営業自動化）Phase 1
+- ユーザーの仕様書 v1.0 → `video-agency/`（Python＋SQLite）。shops.html の580店を取り込み（重複7）、優先度100点（SNSの中身は見ていないので業種・リンクから推定）、1日50件を調査、reports/2026-12-13.md と out/leads.csv。テスト7つ通過
+- 送信はまだしない（全件「許可が不明」）。Windsor のお店なのでメールは CASL、Meta/X の新規営業DMは公式APIでもできない。Claude API のキーはまだない（文章生成は Phase 2）
