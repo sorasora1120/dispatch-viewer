@@ -1,6 +1,6 @@
 """メール以外（Instagram・Facebook・X・TikTok・LINE）で送るページ send.html を作る。
 DM は公式に自動で送れないので、タップで「文をコピー → アプリを開く → 送ったの印」まで。送信ボタンは Sora が押す。
-使い方: python3 -m agency page [エリア]  → video-agency/send.html（メールアドレスは入れない）"""
+使い方: python3 -m agency.page [エリア ...]（なしなら渋谷・新宿）  → video-agency/send.html（メールアドレスは入れない）"""
 import hashlib, json, os, re
 
 from . import messages, research, score, sources
@@ -28,8 +28,12 @@ def build(area="shibuya", limit=400):
     return rows[:limit]
 
 
-def write(area="shibuya"):
-    rows = build(area)
+def write(areas=("shibuya", "shinjuku")):
+    rows, seen = [], set()
+    for a in areas:  # 先のエリアが上（前に送った印は id が同じなので残る）
+        for r in build(a):
+            if r["id"] not in seen:
+                seen.add(r["id"]); rows.append(r)
     tpl = open(os.path.join(HERE, "send.template.html"), encoding="utf-8").read()
     data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     out = os.path.join(HERE, "send.html")
@@ -39,4 +43,4 @@ def write(area="shibuya"):
 
 if __name__ == "__main__":
     import sys
-    print(write(sys.argv[1] if len(sys.argv) > 1 else "shibuya"))
+    print(write(sys.argv[1:] or ("shibuya", "shinjuku")))
