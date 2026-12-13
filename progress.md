@@ -259,6 +259,11 @@
 - 12/02 英語の縦長ショート動画（Web制作の宣伝・28秒）を作った：sns/video/web-design-reel-1.mp4。台本→AIの声（Kokoro、af_heart、無料・ローカル。モデルは GitHub の kokoro-onnx releases から）→見本4つを iframe でスクロールして Playwright で1コマずつ撮る→ffmpeg で声＋音楽（Mixkit 無料 801番）を合わせる。$250 は最初の3店の値段（ふつう$400）
 - 12/02「AIで作り上げるんじゃなくて素材を集めて編集して」→ 2本目 sns/video/web-design-reel-2.mp4：Mixkit の無料実写（48714 店員・43270 スマホ・810 ラテ・43241 床屋・42469 ピザ・15901 レジ・3574 コーヒー）＋見本サイトの画面録画（Playwright で 360x640×3）を ffmpeg でカット編集、テロップ（PNG）・字幕・AIの声・音楽
 - 12/02 電話が効かない→ fb.html（Facebook でゆっくり仲良くなる・547店・段階と例文・1日5店）
+- 12/10 fb.html 方針変更（最初は売り込まない：A 自然な会話・B お店の質問・C は興味がある時だけ）、返信率などの数字。12/11〜 Facebook の送信制限 → 1日5〜10店、📮 送れた？タブ、Instagram・SMS のボタン、返事に困ったら（8パターン）
+- 12/13 Facebook のデータ（メッセージ）で照らし合わせ：チャットがある91店を「届いてた」、ないのは「送れてなかった」で今日やることへ（中身は入れない）。約100店に DM・人の返事は約25店・困りごと2店（Maverick・Windsor Tea Emporium）
+- 12/13 Maverick Player Development（野球の育成）が「無料で作っていい」→ 見本 previews/maverick（sorasora1120.github.io/p/maverick/、プログラムは EXAMPLE のまま。本物の内容とメールを待っている）
+- 12/13 MIPPE! に運営4人の写真と紹介文（本人の文。大学名は出さない）
+- 12/13 Sora Sales Agent（fb.html の次。PC の Python＋SQLite、AI 返信案は PC の Claude Code、送信機能なし）を段階1〜4まで作った。非公開リポジトリ sora-sales-agent に置く予定（GitHub で Sora が作る必要あり）。fb.html に「💾 バックアップを書き出す／戻す」
 
 ## 2026-12-13 AI Video Agency（動画編集代行の営業自動化）Phase 1
 - ユーザーの仕様書 v1.0 → `video-agency/`（Python＋SQLite）。shops.html の580店を取り込み（重複7）、優先度100点（SNSの中身は見ていないので業種・リンクから推定）、1日50件を調査、reports/2026-12-13.md と out/leads.csv。テスト7つ通過
@@ -266,4 +271,4 @@
 - 12/13 日本の家の Windows PC をカナダの iPhone から使う（Chrome リモート デスクトップ）→ `remote-pc/`：手順（README、お母さんに LINE で送る文を1ステップずつ）・01-check（見るだけ）・02-setup（スリープしない・10分でロック、前の設定を保存）・03-restore・04-startup-task（起動時に動く仕事、パスワードを保存しない S4U）・mom-manual.md。同日「わかりにくい・画面見ながら指示する」→ guide.html（言うこと・画面に出るもの・うまくいかない時、チェック付き）に作り直し、お母さんへは3つのお願いだけ。PC にはまだ触れていない・未確認
 - 12/13 夜 CRD できた：日本の App Store にアプリがない → iPhone の Safari（remotedesktop.google.com/access）でつながった。インストーラの自動起動は失敗 → Ctrl+J から開いて解決。PC の名前は「aaaaaaaaaa」のまま。Claude デスクトップアプリを入れて Remote Control にフォルダ「claudeの家」を登録 → クラウドの会話からは not_available（理由不明）なので、iPhone から「claudeの家」を選んだ新しい会話で PC 側の作業（remote-pc/README.md の E から）を進める。PIN を変えたかは未確認。同日 Sora「全部終わった」（ロックまで）。PC のチェック（01-check）はまだ。スリープは元から「なし」だった（Sora が見た・スクショは未確認）。再起動してもつながった（テスト済み）
 - 12/13 video-agency Phase 2：営業文（agency/messages.py）。最初は売り込まない（あいさつ＋業種の動画の例で質問1つ）、2通目に無料で1本。API なし・AIっぽい言い回しと重複を止める。今日の50件中49件に文（Kims Nails & Spa が重複で1件止まった）。テスト13個 OK。次：文をコピーして送るページ（fb.html みたいに）か、Phase 3（メール・CASL）
-- 12/13 「全部自動化・お金以外」「カナダではなく日本で」→ video-agency に日本のメール営業：Overture 渋谷（7,853件・メールあり約2,000）、お店のサイトでアドレスの公表と「お断り」がないかを確かめた相手だけ送る（特定電子メール法 第3条の例外）、第4条の表示、「不要」の返信で即停止、Gmail の送信済みも見て2回送らない、1日上限10、エラー3回で停止、日次レポートを自分にメール。毎晩 .github/workflows/video-agency-jp.yml（main に入れてから）。テスト19個 OK。FB/IG の DM 自動送信はしない（理由を説明済み）。待ち：送信者の名前・住所（親？）、送信用の Gmail とアプリパスワード、main に入れてよいか
+- 12/13 「全部自動化・お金以外」「カナダではなく日本で」→ video-agency に日本のメール営業：Overture 渋谷（7,853件・メールあり約2,000）、お店のサイトでアドレスの公表と「お断り」がないかを確かめた相手だけ送る（特定電子メール法 第3条の例外）、第4条の表示、「不要」の返信で即停止、Gmail の送信済みも見て2回送らない、1日上限10、エラー3回で停止、日次レポートを自分にメール。毎晩 .github/workflows/video-agency-jp.yml（main に入れてから）。テスト19個 OK。FB/IG の DM 自動送信はしない（理由を説明済み）。12/13 main に入れた。送信者は親の名前・住所（親に許可を取る）、Gmail は Sora のふだん使わないアカウント。待ち：Secrets の設定（GMAIL_USER・アプリパスワード・SENDER_*）
