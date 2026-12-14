@@ -23,11 +23,23 @@ BAD_PHRASE = re.compile(r"[@＠]|https?://|www\.|\d{2,4}[-‐ー−]\d{2,4}[-‐
 PAIRS = ["（）", "()", "「」", "『』", "【】", "[]", "〈〉", "《》"]
 
 
+# 引用しても連絡した理由にならない言葉（12/14 本物の v4 を12通読んで見つけた：「BLOG ブログ一覧」「…空き日程をご確認いただけます」
+# 「表参道と神奈川」「〇〇ならリフィナス渋谷」「世界へようこそ」「信頼と実績を誇りに」「日本屈指の」など）
+WEAK_PHRASE = re.compile(r"ブログ|BLOG|一覧|NEWS|ニュース|お知らせ|アクセス|ご確認|いただけます|できます|こちら|詳しく|最寄り|ページ|メニュー|MENU|"
+                         r"ホーム|サイト|ようこそ|公式|オフィシャル|[でのは].{1,14}なら|皆様|信頼と実績|お客様第一|屈指|日本一|世界一|No\.?1|"
+                         r"ナンバーワン|TOPクラス|トップクラス|推薦|名誉教授|[「」『』“”\"]", re.I)
+
+
 def phrase_ok(p):
-    """引用してよい言葉か（連絡先・時間・医療・かっこの片方だけ、は×）。review でも同じものを使う。"""
-    if BAD_PHRASE.search(p or ""):
+    """引用してよい言葉か。連絡先・住所・時間・医療・かっこの片方だけは×（安全）。
+    案内の文・地名だけ・宣伝の決まり文句も×（連絡した理由にならない）。ひらがなが3文字より少ない（文になっていない）も×。
+    review と送る直前（compliance）でも同じものを使う。"""
+    p = p or ""
+    if BAD_PHRASE.search(p) or WEAK_PHRASE.search(p):
         return False
-    return all((p or "").count(a) == (p or "").count(b) for a, b in PAIRS)
+    if len(re.sub(r"\s", "", p)) < 10 or len(re.findall(r"[ぁ-ん]", p)) < 3:
+        return False
+    return all(p.count(a) == p.count(b) for a, b in PAIRS)
 
 
 def _clean_phrase(s, shop):

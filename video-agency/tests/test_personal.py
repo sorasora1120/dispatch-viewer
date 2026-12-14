@@ -67,7 +67,7 @@ class Personal(unittest.TestCase):
         self.assertEqual(out["made"], 1)
         r = self.con.execute("SELECT * FROM leads").fetchone()
         m = json.loads(r["generated_message"])
-        self.assertEqual(m["version"], 4)
+        self.assertEqual(m["version"], 5)
         self.assertEqual(m["open"], "hi")  # SNS 用の文は残す
         self.assertTrue(compliance.can_send(self.con, r, cfg, 0, 10)[0])
 
@@ -114,7 +114,7 @@ class ReviewFixes(unittest.TestCase):
         from agency import followup
         con = db.connect(":memory:")
         r = lead_row(con, sending_status="sent", reply_status="interested",
-                     generated_message=json.dumps({"subject": "s", "service": "web", "version": 4, "facts": {"phrase": "毎朝焼きたてのパン"}}))
+                     generated_message=json.dumps({"subject": "s", "service": "web", "version": 5, "facts": {"phrase": "毎朝焼きたてのパンを届けます"}}))
         plan = followup.plan(con)
         self.assertIn("見本", plan[0][3])
         self.assertNotIn("動画", plan[0][3])
@@ -167,16 +167,28 @@ class PhraseSafety(unittest.TestCase):
         ok, why = review.check(msg, {}, {"phrase_src": "営業時間11"}, [])
         self.assertTrue(any("連絡先" in w for w in why))
 
+    def test_weak_phrases_rejected(self):
+        """12/14 本物の v4 で見つかった「理由にならない引用」（案内の文・地名だけ・宣伝の決まり文句）。"""
+        from agency import profile
+        for p in ["BLOG ブログ一覧", "館内写真やアクセス、初心者向け1日体験の空き日程をご確認いただけます", "表参道と神奈川",
+                  "最寄りの店舗から体験トレーニングを予約できます", "「数字」より、「プロポーション」", "KAYAメソッド®の 世界へようこそ",
+                  "渋谷でキックボクシングならキックボクシングジムリフィナス渋谷", "世界TOPクラスの高音質サウンドを誇る日本屈指のテクノ",
+                  "私達は皆様からの信頼と実績を誇りに歩み続けます"]:
+            self.assertFalse(profile.phrase_ok(p), p)
+        for p in ["東京南青山と表参道にあるセレクトショップ", "表参道ならではのちょっとクリエイティブな日本の食と文化があつまる処",
+                  "紀州備長炭で一本ずつ焼き上げる焼鳥"]:
+            self.assertTrue(profile.phrase_ok(p), p)
+
     def test_old_message_with_bad_quote_not_sent(self):
         """前に作った v4 の文でも、引用に住所・ドメインがあれば送る直前に止める（12/14 本物のログ）。"""
         from agency import compliance
         con = db.connect(":memory:")
         cfg = {"SENDER_NAME": "n", "SENDER_ADDRESS": "a", "SENDER_EMAIL": "s@x.example", "GMAIL_USER": "s@x.example"}
-        bad = lead_row(con, generated_message=json.dumps({"version": 4, "facts": {"phrase": "tokyo.com 渋谷区神宮前4"}}))
+        bad = lead_row(con, generated_message=json.dumps({"version": 5, "facts": {"phrase": "tokyo.com 渋谷区神宮前4"}}))
         ok, why = compliance.can_send(con, bad, cfg, 0, 10)
         self.assertFalse(ok); self.assertIn("引用", why)
         good = lead_row(con, dedup_key="jp:g", contact_email="g@x.example",
-                        generated_message=json.dumps({"version": 4, "facts": {"phrase": "毎朝焼きたてのパン"}}))
+                        generated_message=json.dumps({"version": 5, "facts": {"phrase": "毎朝焼きたてのパンを届けます"}}))
         self.assertEqual(compliance.can_send(con, good, cfg, 0, 10), (True, ""))
 
     def test_jewelry_is_not_clothing(self):

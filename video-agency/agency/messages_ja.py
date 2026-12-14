@@ -42,7 +42,7 @@ def choose_service(lead, prof, web_pts, video_pts):
 
 # v4（2026-12-14 Sora 承認「短く・自然に・お店にとって何がいいか」、docs/project/email-quality-review.md）：
 # 約500文字 → 約250〜330文字。「〜と思い」を重ねない・あやまるのは多くて1回・相手のメリットを1文入れる
-MSG_VERSION = 4
+MSG_VERSION = 5  # 12/14 引用の決まりを足した → 前の v4 も作り直す
 SUBJ = {
     "video": ["{name}さんへ、ショート動画のご相談", "{name}さんへ（高校生からのショート動画のご相談）", "ショート動画のご相談です（{name}さんへ）"],
     "web": ["{name}さんへ、サイトの見本のご相談", "{name}さんのサイトについてのご相談です", "{name}さんへ（高校生からのサイトのご相談）"],
