@@ -291,3 +291,8 @@
 - 12/14 共通 CRM（Supabase ggonrzyuntrzrjthufwa）：crm_shops（1店1行）・crm_touches（Web/動画の連絡）・ops_flags（stop_all）・ops_runs・ops_approvals。書くのはトークン付きの関数だけ、読むのは Sora だけ。video-agency は送る前に crm_check（配信停止・別の事業が30日以内に連絡・stop_all）、毎晩 crm_sync。CRM_TOKEN がまだないので今は使っていない（入れたら動く）。設計は docs/project/CRM.md。独立レビューの8件を直した。テスト 51 OK。control-center の非公開リポジトリは、ここから作れない（403）・PC の会話にも送れないので、Sora が PC の会話に頼む。
 - 12/14 CRM 移行の準備：tools/crm_migrate.py（inventory/plan/write/verify、元の DB は読むだけ）、crm-inventory.yml（本番 DB を読むだけで下見→2,582店・連絡10・同名108）。Sora「最初はテストだけ・本番営業に接続しない」→ register を全部 off。CRM_TOKEN はつなぐ日まで入れない。PC は手順書 docs/project/PC-control-center-migration.md を PC の会話に渡す。
 - 12/14 夜の作業（6時間の指示、送信・本番 CRM への書き込み・push はしない）：CRM v2（履歴・候補・取り消し・Discord の承認/STOP/RETRY）をローカル Postgres でテスト（79項目）、video-agency の CRM_MODE、引用の不具合（アドレス・営業時間を引用していた）を修正、sales-agent の移行の道具、Discord のまとめとボタン、メールのチェック。レビュー2人の指摘を直した。テスト Python 83・SQL 79、失敗0。報告は docs/project/night-shift-report.md。**コミットはこのコンテナの中だけ・push していない**。
+- 12/14 Sora の4つの承認（push・メール・CRM v2・dry-run）：
+  - push：前の「okay」で main に push 済み（force push なし）。dispatch-viewer は公開リポジトリ。秘密・お店のアドレスなしを確認
+  - CRM v2 を本番に（0件を確認・関数を backup-20261214-before-v2.sql に保存・rollback-v2.sql で戻せることをローカルで確認・入れたあと関数の中身がテストと同じ）
+  - video-agency：ワークフローに CRM_MODE_LOCK=dry-run（Secret に何を書いても live にならない）。crm-inventory に dry-run の件数を足した
+  - メール v4：約500 → 330〜410文字。見本10通（架空）docs/project/email-samples-v4.md。送るのは v4 だけ。PAUSED はそのまま（Sora が本物の文を見るまで送らない）

@@ -184,3 +184,15 @@ class CRM(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModeLock(unittest.TestCase):
+    def test_lock_beats_agency_config(self):
+        from agency import sender, crm
+        cfg = sender.config({"AGENCY_CONFIG": "CRM_MODE=live\nCRM_TOKEN=" + "x" * 30, "CRM_MODE_LOCK": "dry-run"})
+        self.assertEqual(crm.mode(cfg), "dry-run")
+        self.assertIsNone(crm.client(cfg))  # 本物の CRM とは話さない
+
+    def test_no_lock_keeps_old_behavior(self):
+        from agency import sender
+        self.assertEqual(sender.config({"AGENCY_CONFIG": "CRM_MODE=off"})["CRM_MODE"], "off")

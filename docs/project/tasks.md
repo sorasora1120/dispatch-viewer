@@ -8,10 +8,14 @@
 - [x] Discord のまとめレポートとボタンの処理（ローカル）
 - [x] 営業メールのチェック（5通）
 
+- [x] 今夜の作業の push（12/14 Sora OK）
+- [x] メールを v4 に（短く・相手のメリット・見本10通）
+- [x] CRM v2 を本番に（バックアップ・取り消しを試してから）
+- [x] video-agency を dry-run に固定（CRM_MODE_LOCK）
+
 ## 承認待ち
-- [ ] メールの直し方を入れる / 送信の再開
-- [ ] CRM v2 を本番に / video-agency を dry-run でつなぐ
-- [ ] 今夜の作業の push
+- [ ] 送信の再開（Sora が本物の v4 の文を見てから。PAUSED を消すのは Sora の OK のあと）
+- [ ] CRM に本当に書く（CRM_TOKEN・live）
 
 ## PC 待ち
 - [ ] control-center のバックアップと非公開リポジトリ

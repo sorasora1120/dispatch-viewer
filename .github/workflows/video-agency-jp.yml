@@ -48,6 +48,8 @@ jobs:
           AGENCY_SEND: ${{ secrets.AGENCY_SEND }}
           AGENCY_DAILY_CAP: ${{ secrets.AGENCY_DAILY_CAP }}
           AGENT_BROWSER_EXECUTABLE_PATH: /usr/bin/google-chrome
+          # 共通 CRM は数えるだけ（ネットに出さない・書かない）。Secret に何を書いても live にならない（2026-12-14 Sora の条件）
+          CRM_MODE_LOCK: dry-run
         run: python -m agency jp shibuya shinjuku
       - name: 管理画面の数字を入れる
         if: always()

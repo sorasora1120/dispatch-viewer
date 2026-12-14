@@ -42,8 +42,8 @@ def check(msg, lead, prof, previous_bodies, fit_service=None, threshold=0.62):
     if CLAIMS.search(own):
         why.append("数字の実績・成果を書いている")
     n = len(re.sub(r"\s", "", body))
-    if not 220 <= n <= 620:
-        why.append(f"長さが {n} 文字（220〜620）")
+    if not 180 <= n <= 450:  # v4：短く（2026-12-14 Sora「約500文字ではなく、短く読みやすく」）
+        why.append(f"長さが {n} 文字（180〜450）")
     if msg.get("service") not in ("web", "video"):
         why.append("提案が Web か動画か決まっていない")
     if "Webサイト" in body and "動画" in body.replace("動画で", ""):

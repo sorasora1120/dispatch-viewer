@@ -29,6 +29,9 @@ def config(env=None):
     cfg["GMAIL_APP_PASSWORD"] = re.sub(r"[\s\u200b-\u200d\ufeff]", "", cfg["GMAIL_APP_PASSWORD"])
     cfg["GMAIL_USER"] = re.sub(r"[\s\u200b-\u200d\ufeff]", "", cfg["GMAIL_USER"]).lower()
     cfg["SENDER_EMAIL"] = cfg["SENDER_EMAIL"] or cfg["GMAIL_USER"]
+    # 2026-12-14 Sora「数えるだけモードのみ」：ワークフローの CRM_MODE_LOCK が AGENCY_CONFIG より優先（live にできない）
+    if (env.get("CRM_MODE_LOCK") or "").strip():
+        cfg["CRM_MODE"] = env["CRM_MODE_LOCK"].strip()
     return cfg
 
 

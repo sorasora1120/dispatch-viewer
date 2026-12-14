@@ -97,7 +97,8 @@ def can_send(con, lead, cfg, sent_today, cap):
     if not lead["generated_message"]:
         return False, "文がない"
     try:
-        v3 = int((json.loads(lead["generated_message"]) or {}).get("version") or 0) >= 3
+        from .messages_ja import MSG_VERSION  # 2026-12-14〜 v4（短い文）だけ。前の長い v3 は送らない
+        v3 = int((json.loads(lead["generated_message"]) or {}).get("version") or 0) >= MSG_VERSION
     except Exception:
         v3 = False
     if not v3:  # 2026-12-14〜 個別の文（レビュー済み）だけ送る

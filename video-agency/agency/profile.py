@@ -98,7 +98,7 @@ def video_points(p, industry=""):
     """動画を提案する理由（確かめられたことだけ）。Instagram のリンクがサイトにある＝リールを出す場所がある。"""
     out = []
     if p.get("instagram") and not p.get("video_on_site"):
-        out.append("サイトから Instagram も見られるようになっていたので、そのままリールに使える縦の動画なら役に立てるかもしれないと思いました")
+        out.append("Instagram もされているようなので、リールにそのまま使える縦の動画ならお手伝いできるかもしれません")
     elif p.get("tiktok") or p.get("youtube"):
-        out.append("サイトに TikTok や YouTube へのリンクもあったので、編集のお手伝いならできるかもしれないと思いました")
+        out.append("TikTok や YouTube もされているようなので、編集だけでもお手伝いできるかもしれません")
     return out

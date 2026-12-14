@@ -32,7 +32,7 @@ Supabase プロジェクト `ggonrzyuntrzrjthufwa`（Free・ai-company と同じ
 - 本番につなぐ時：Secret `AGENCY_CONFIG` に `CRM_TOKEN=<英数字20文字以上>` と `CRM_MODE=dry-run`（1晩見る）→ `CRM_MODE=live`。
 
 ## SQL
-`docs/project/sql/crm_shared_v1.sql`（テーブル・関数）・`crm_register_gate.sql`（登録の受け付け）・`crm_check_v2.sql`（ID が違ってもアドレスが同じお店を `blocked_emails` で返す）。
+**2026-12-14 v2 も本番に入れた**（`crm_v2_additive.sql`。前の状態は `backup-20261214-before-v2.sql`、取り消しは `rollback-v2.sql` → backup の順）。v1：`docs/project/sql/crm_shared_v1.sql`（テーブル・関数）・`crm_register_gate.sql`（登録の受け付け）・`crm_check_v2.sql`（ID が違ってもアドレスが同じお店を `blocked_emails` で返す）。
 テスト（ロールバックで実行・何も残さない）：同期・別の事業で止まる・配信停止は戻らない・anon は読めない・
 受け付けていないしくみは登録できない・違うトークンは通らない → 全部 OK（2026-12-14）。
 

@@ -25,3 +25,17 @@ jobs:
           [ -f video-agency/data/agency.db ] || { echo "DB がない"; exit 1; }
           python tools/crm_migrate.py inventory video-agency/data/agency.db | tee inv.json
           python -c "import json;d=json.load(open('inv.json'));d.pop('tables',None);print('SUMMARY', json.dumps(d, ensure_ascii=False))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 共通 CRM に写すもの（dry-run・数えるだけ・ネットに出さない）
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, sqlite3, sys
+          sys.path.insert(0, "video-agency")
+          from agency import crm
+          con = sqlite3.connect("file:video-agency/data/agency.db?mode=ro", uri=True)
+          con.row_factory = sqlite3.Row
+          d = crm.dry_run(con)
+          opt = con.execute("SELECT COUNT(*) FROM leads WHERE country='JP' AND opt_out_status=1").fetchone()[0]
+          oo = con.execute("SELECT COUNT(*) FROM opt_outs").fetchone()[0] if con.execute("SELECT 1 FROM sqlite_master WHERE name='opt_outs'").fetchone() else 0
+          sent = con.execute("SELECT COUNT(DISTINCT lead_id) FROM sends").fetchone()[0] if con.execute("SELECT 1 FROM sqlite_master WHERE name='sends'").fetchone() else 0
+          print("DRYRUN", json.dumps({**d, "leads_opt_out": opt, "opt_outs_table": oo, "leads_sent": sent}, ensure_ascii=False))
+          PY

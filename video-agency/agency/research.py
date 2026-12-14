@@ -121,7 +121,7 @@ def personalize(con, fetch, limit=60, budget_s=600, browser=None, browser_max=10
     rows = [r for r in con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_permission_status='published_verified'
                           AND sending_status='not_sent' AND opt_out_status=0
                           AND IFNULL(notes,'') NOT LIKE '%[個別文NG]%' AND IFNULL(notes,'') NOT LIKE '%[サイト読めず3]%'
-                          ORDER BY priority_score DESC""").fetchall() if _version(r["generated_message"]) < 3][:limit]
+                          ORDER BY priority_score DESC""").fetchall() if _version(r["generated_message"]) < messages_ja.MSG_VERSION][:limit]
     out, t0, left = {"made": 0, "review_failed": 0, "no_facts": 0, "fetch_failed": 0}, time.time(), [browser_max]
     for r in rows:
         if time.time() - t0 > budget_s:
