@@ -9,7 +9,7 @@ INDUSTRY = {
     "Japanese": (18, 15), "Korean": (18, 15), "Middle Eastern": (17, 15), "Thai": (17, 15),
     "Hair salon": (23, 19), "Barber": (23, 19), "Nails": (23, 19), "Beauty & spa": (22, 18), "Lashes & brows": (23, 19),
     "Tattoo": (24, 19), "Gym": (22, 20), "Martial arts": (22, 19), "Massage": (16, 12), "Dance": (22, 19), "Yoga & pilates": (21, 18),
-    "Clothing": (21, 19), "Flowers & gifts": (20, 16), "Pet grooming": (22, 17), "Music": (18, 15), "Pet store": (17, 14),
+    "Clothing": (21, 19), "Jewelry": (20, 18), "Flowers & gifts": (20, 16), "Pet grooming": (22, 17), "Music": (18, 15), "Pet store": (17, 14),
     "Car wash": (17, 12), "Auto body": (15, 10), "Renovation": (17, 12), "Landscaping": (15, 10),
 }
 DEFAULT = (12, 10)
@@ -52,7 +52,7 @@ def need_label(total):
 SNS_ONLY = ("instagram", "facebook", "tiktok", "twitter", "x.com", "line.me", "lin.ee", "linktr", "lit.link", "ameblo", "amebaownd",
             "hotpepper", "tabelog", "retty", "gnavi", "beauty-park", "owst", "hitosara", "favy", "tablecheck")
 VISUAL = {"Café", "Bakery", "Desserts", "Bar", "Restaurant", "Hair salon", "Barber", "Nails", "Beauty & spa", "Lashes & brows",
-          "Tattoo", "Gym", "Martial arts", "Dance", "Yoga & pilates", "Clothing", "Flowers & gifts", "Pet grooming"}
+          "Tattoo", "Gym", "Martial arts", "Dance", "Yoga & pilates", "Clothing", "Jewelry", "Flowers & gifts", "Pet grooming"}
 
 
 def fit(lead):

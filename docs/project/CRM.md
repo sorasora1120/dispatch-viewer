@@ -18,17 +18,18 @@ Supabase プロジェクト `ggonrzyuntrzrjthufwa`（Free・ai-company と同じ
 - 最初の1回でトークンを登録。登録できるのは `ops_flags` の `register:<しくみ>` が `on` のしくみだけで、登録したら自動で `off`
   （URL と公開キーは公開リポジトリにあるので、ほかの人が先に登録できないように）。
   今は全部 `off`（12/14 Sora「最初は読み書きのテストだけ・本番営業には接続しない」）。つなぐ時に Claude が `on` にする。
-  `off` の間に CRM_TOKEN を入れると、video-agency は「確かめられない」で送らなくなる（安全側）ので、つなぐ日まで入れない。
+  12/14 夜から：video-agency は `CRM_MODE`（off / dry-run / live）で決まる。書かなければ off＝CRM を使わない（CRM_TOKEN だけ入れても使わない）。
+  `CRM_MODE=live` なのに CRM_TOKEN がない・CRM につながらない・返事の形がおかしい夜は送らない。
 - 読むのは Sora のログイン（RLS、uid 74961dcf-…）だけ。anon は表を読めない。
 - `crm_check`：配信停止、または **別の事業** がこの30日に連絡したお店を返す。`stop_all` も返す。
 - 配信停止は同期で戻らない（一度 true になったら true のまま）。
 
 ## video-agency（毎晩の jp）
 1. 送る前に `crm.precheck`：止めるお店は送らない（理由「CRM：…」）。`stop_all=on` なら送らない。
-   CRM_TOKEN があるのに CRM につながらない夜は送らない（確かめずに送らない）。CRM_TOKEN がなければ今までどおり。
+   live なのに CRM につながらない夜は送らない（確かめずに送らない）。off なら今までどおり。
 2. 送ったあと `crm.sync`：調べた・送った・返事のあったお店、送ったメール（件名・本文・結果）、返事を写す。
 3. `ops_log_run` に結果。
-- トークン：Secret `AGENCY_CONFIG` に `CRM_TOKEN=<英数字20文字以上>` の1行（Sora が GitHub の画面で入れる）。
+- 本番につなぐ時：Secret `AGENCY_CONFIG` に `CRM_TOKEN=<英数字20文字以上>` と `CRM_MODE=dry-run`（1晩見る）→ `CRM_MODE=live`。
 
 ## SQL
 `docs/project/sql/crm_shared_v1.sql`（テーブル・関数）・`crm_register_gate.sql`（登録の受け付け）・`crm_check_v2.sql`（ID が違ってもアドレスが同じお店を `blocked_emails` で返す）。
@@ -41,4 +42,4 @@ Supabase プロジェクト `ggonrzyuntrzrjthufwa`（Free・ai-company と同じ
 - `stop_all` が `"on"` 以外の値だと止まらなかった → はっきり off 以外は止める
 - 最初の登録をだれでもできた（TOFU）→ `register:<しくみ>` が on のしくみだけ
 - 毎晩、連絡の記録を全部送り直していた → 前に写した続きだけ（`crm_state`）
-- まだ残っていること：CRM_TOKEN を入れるまで video-agency の登録が開いている（先に取られても、送りすぎにはならず止まる側）
+- 12/14 夜：登録の受け付けは全部閉じた（register:* = off）。つなぐ日に開けて、すぐ本物のトークンで登録する

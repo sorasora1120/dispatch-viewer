@@ -50,7 +50,7 @@ JP_IND = [  # Overture の basic_category → 業種（score.INDUSTRY の名前�
     ("ramen|sushi|izakaya|restaurant|eatery", "Restaurant"), ("cafe|coffee", "Café"), ("bakery", "Bakery"), ("dessert|ice_cream", "Desserts"),
     ("bar|pub", "Bar"), ("barber", "Barber"), ("hair", "Hair salon"), ("nail", "Nails"), ("lash", "Lashes & brows"), ("tattoo", "Tattoo"),
     ("beauty|esthetic|spa|massage|wellness|personal_care", "Beauty & spa"), ("yoga|pilates", "Yoga & pilates"), ("dance", "Dance"),
-    ("martial|boxing", "Martial arts"), ("fitness|gym", "Gym"), ("fashion|apparel|clothing|boutique|jewel|vintage", "Clothing"),
+    ("martial|boxing", "Martial arts"), ("fitness|gym", "Gym"), ("jewel|accessor", "Jewelry"), ("fashion|apparel|clothing|boutique|vintage", "Clothing"),
     ("florist|flower|gift", "Flowers & gifts"), ("pet", "Pet grooming"), ("event|wedding|party", "Events"),
     ("real_estate", "Real estate"), ("photograph", "Photography"), ("food", "Restaurant"),
 ]

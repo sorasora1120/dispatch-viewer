@@ -143,5 +143,34 @@ class ReviewFixes(unittest.TestCase):
         research.personalize(con, lambda url: HTML)
 
 
+
+class PhraseSafety(unittest.TestCase):
+    """12/14 の本物のログで見つかった：お店のアドレス・営業時間・片方だけのかっこを引用していた。"""
+    def test_bad_phrases_rejected(self):
+        from agency import profile
+        for p in ["お問い合わせ info@shop.example まで", "営業時間11:00〜20:00 定休日水曜", "TEL 03-1234-5678 までどうぞ",
+                  "（当院調べによる満足度の高さ", "髪を大切にするサロン（クー", "当院は痛みの少ない治療をしています"]:
+            self.assertFalse(profile.phrase_ok(p), p)
+        for p in ["毎朝焼きたての天然酵母パンをお届けします", "髪にやさしい（オーガニック）カラー"]:
+            self.assertTrue(profile.phrase_ok(p), p)
+
+    def test_extract_skips_contact_lines(self):
+        from agency import profile
+        html = '<meta name="description" content="お問い合わせは info@shop.example まで。営業時間11:00〜20:00"><h1>手作りの指輪を一つずつ仕上げています</h1>'
+        pr = profile.extract(html, "https://shop.example", "テスト")
+        self.assertEqual(pr["phrase"], "手作りの指輪を一つずつ仕上げています")
+
+    def test_review_blocks_bad_quote(self):
+        from agency import review
+        msg = {"email": "x", "facts": {"phrase": "営業時間11"}, "service": "video"}
+        ok, why = review.check(msg, {}, {"phrase_src": "営業時間11"}, [])
+        self.assertTrue(any("連絡先" in w for w in why))
+
+    def test_jewelry_is_not_clothing(self):
+        from agency import sources
+        lead = sources.jp_to_lead({"id": "j", "n": "リング工房", "c": "jewelry_store", "web": "", "s": [], "e": [], "p": "", "t": "渋谷区", "a": "", "k": 0.9})
+        self.assertEqual(lead["industry"], "Jewelry")
+
+
 if __name__ == "__main__":
     unittest.main()

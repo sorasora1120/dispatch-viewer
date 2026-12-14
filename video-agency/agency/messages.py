@@ -23,7 +23,7 @@ HOOK = {
     "Pizza": ["dough-to-oven clips", "cheese pull shots"],
     "Burgers": ["grill clips", "burger build shots"],
     "Bar": ["cocktail-making clips", "night vibe clips"],
-    "Clothing": ["outfit try-on clips", "new arrival reels"],
+    "Clothing": ["outfit try-on clips", "new arrival reels"], "Jewelry": ["close-up clips of new pieces"],
     "Flowers & gifts": ["bouquet-making timelapses", "arrangement close-ups"],
     "Pet grooming": ["before and after grooms", "fluffy dog reveals"],
     "Car wash": ["before and after cleans", "foam wash clips"],
@@ -65,7 +65,7 @@ HOOK_JA = {
     "Nails": ["ネイルを仕上げる手元の動画"], "Lashes & brows": ["まつげ・眉のビフォーアフター動画"],
     "Beauty & spa": ["施術のビフォーアフター動画", "お店の雰囲気が伝わる短い動画"], "Tattoo": ["タトゥーが仕上がるまでのタイムラプス"],
     "Gym": ["トレーニングの短い動画", "会員さんの変化の動画"], "Yoga & pilates": ["レッスンの雰囲気の動画"], "Dance": ["レッスンの振り付け動画"],
-    "Martial arts": ["練習の様子の動画"], "Clothing": ["新作の着用動画", "コーディネートの短い動画"],
+    "Martial arts": ["練習の様子の動画"], "Clothing": ["新作の着用動画", "コーディネートの短い動画"], "Jewelry": ["新作を手元で見せる短い動画"],
     "Flowers & gifts": ["花束を作るタイムラプス"], "Pet grooming": ["トリミングのビフォーアフター動画"],
     "Events": ["イベントのハイライト動画"], "Real estate": ["物件の中を歩いて見せる動画"], "Photography": ["撮影の裏側の動画"],
 }

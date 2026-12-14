@@ -19,6 +19,17 @@ def _meta(html, name):
     return _text(m.group(1)) if m else ""
 
 
+BAD_PHRASE = re.compile(r"[@＠]|https?://|www\.|\d{2,4}[-‐ー−]\d{2,4}[-‐ー−]\d{3,4}|営業時間|定休|受付時間|TEL|Tel|電話|FAX|〒|\d{1,2}[:：]\d{2}|当院|当クリニック|診療|治療", re.I)
+PAIRS = ["（）", "()", "「」", "『』", "【】", "[]", "〈〉", "《》"]
+
+
+def phrase_ok(p):
+    """引用してよい言葉か（連絡先・時間・医療・かっこの片方だけ、は×）。review でも同じものを使う。"""
+    if BAD_PHRASE.search(p or ""):
+        return False
+    return all((p or "").count(a) == (p or "").count(b) for a, b in PAIRS)
+
+
 def _clean_phrase(s, shop):
     """サイトの言葉から、文に入れられる短い1フレーズ（店名と決まり文句を除く）。"""
     shop_k = re.sub(r"\s", "", shop or "").lower()
@@ -31,6 +42,8 @@ def _clean_phrase(s, shop):
         if re.search(r"(株式会社|有限会社|Copyright|All rights|cookie|javascript|ログイン|カート)", p, re.I):
             continue
         if not re.search(r"[ぁ-んァ-ン一-龥]", p):  # 日本語のお店に日本語で書くので、日本語のフレーズだけ
+            continue
+        if not phrase_ok(p):  # アドレス・電話・営業時間・片方だけのかっこは引用しない（12/14 のチェックで見つかった）
             continue
         if len(p) > len(best):
             best = p

@@ -30,9 +30,32 @@ def _http_post(url, body):
         return json.loads(r.read() or "null")
 
 
+def misconfigured(cfg):
+    """live にしたのにトークンがない（短い）→ その日は送らない（黙って確認なしで送らない）。"""
+    return (cfg.get("CRM_MODE") or "").strip().lower() == "live" and len((cfg.get("CRM_TOKEN") or "").strip()) < 20
+
+
+def mode(cfg):
+    """CRM_MODE：off（ふつう・何もしない）/ dry-run（ネットに出さず、送る予定の件数だけ数える）/ live（本番）。
+    live でも CRM_TOKEN（20文字以上）がなければ off。書かなければ off（2026-12-14 Sora「本番につながない」）。"""
+    m = (cfg.get("CRM_MODE") or "off").strip().lower()
+    if m == "live" and len((cfg.get("CRM_TOKEN") or "").strip()) < 20:
+        return "off"
+    return m if m in ("off", "dry-run", "live") else "off"
+
+
 def client(cfg, post=None):
+    """live の時だけ本物の CRM と話す Client。それ以外は None（送る前の確認もしない＝今までどおり）。"""
     tok = (cfg.get("CRM_TOKEN") or "").strip()
-    return Client(tok, post) if len(tok) >= 20 else None
+    return Client(tok, post) if mode(cfg) == "live" else None
+
+
+def dry_run(con):
+    """ネットに出さずに、CRM に送る予定のものを数える（中身は出さない）。"""
+    shops, touches = payload(con)
+    return {"mode": "dry-run", "shops": len(shops), "touches": len(touches),
+            "do_not_contact": sum(1 for s in shops if s.get("do_not_contact")),
+            "touches_by": dict(collections.Counter(f"{t['business']}/{t['direction']}" for t in touches))}
 
 
 def business_id(lead):
@@ -58,6 +81,8 @@ def precheck(con, cl):
             part = group[i:i + BATCH]
             res = cl.rpc("crm_check", {"p_business": biz, "p_ids": [business_id(r) for r in part],
                                        "p_emails": [r["contact_email"] for r in part if r["contact_email"]], "p_days": 30})
+            if not isinstance(res, dict) or "stop_all" not in res or not isinstance(res.get("blocked", {}), dict):
+                raise ValueError("CRM の返事の形がおかしい")  # わからない時は送らない側に
             if str((res or {}).get("stop_all", "off")).strip().lower() not in ("off", "false", "0"):  # はっきり off 以外は止める
                 stop = "CRM で「全部止める」になっている"
             by_id = (res or {}).get("blocked") or {}
@@ -80,9 +105,13 @@ def _shop(r):
     except Exception:
         prof = {}
     svc = service(r) if r["generated_message"] else None
+    try:
+        addr = (json.loads(r["raw"] or "{}").get("a") or "").strip() or None  # 住所（支店を別のお店として見分けるため）
+    except Exception:
+        addr = None
     return {
-        "business_id": business_id(r), "name": r["company_name"], "region": "JP",
-        "industry": r["industry"], "website": r["website"], "email": r["contact_email"], "phone": r["phone"],
+        "business_id": business_id(r), "name": r["company_name"], "region": "JP", "address": addr,
+        "industry": r["industry"], "website": r["website"], "email": (r["contact_email"] or "").strip() or None, "phone": (r["phone"] or "").strip() or None,
         "instagram": soc if "instagram.com" in soc else None, "facebook": soc if "facebook.com" in soc else None,
         "source_date": (r["created_at"] or "")[:10] or None, "confidence": r["contact_permission_status"],
         "video_fit": r["priority_score"] if svc != "web" else None,

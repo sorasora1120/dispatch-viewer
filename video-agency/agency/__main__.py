@@ -88,7 +88,16 @@ def main(argv):
             login_error = "Gmail の設定がない"
         paused = os.path.exists(os.path.join(HERE, "PAUSED"))  # このファイルがある間は送らない（調べる・確かめる・返信を読むは続ける）
         from . import crm
-        cl, crm_stop, crm_blocked, crm_note = crm.client(cfg), "", {}, "CRM_TOKEN なし（共通 CRM は使っていない）"
+        cl, crm_stop, crm_blocked = crm.client(cfg), "", {}
+        crm_note = {"off": "共通 CRM は使っていない（CRM_MODE=off）", "dry-run": "共通 CRM は dry-run（数えるだけ）",
+                    "live": ""}[crm.mode(cfg)]
+        if crm.mode(cfg) == "dry-run":
+            try:
+                print("crm dry-run:", crm.dry_run(con))
+            except Exception as e:
+                print("crm dry-run: failed", type(e).__name__)
+        if crm.misconfigured(cfg):
+            crm_stop = "CRM_MODE=live なのに CRM_TOKEN がない（20文字以上）"
         if cl:
             try:
                 crm_stop, crm_blocked = crm.precheck(con, cl)

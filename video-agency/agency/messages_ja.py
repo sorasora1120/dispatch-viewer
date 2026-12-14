@@ -11,7 +11,7 @@ HOOK = {
     "Desserts": "スイーツを仕上げる手元", "Bar": "カクテルを作るところ", "Barber": "カットのビフォーアフター",
     "Hair salon": "カットやカラーのビフォーアフター", "Nails": "ネイルを仕上げる手元", "Lashes & brows": "まつげや眉のビフォーアフター",
     "Beauty & spa": "お店の雰囲気", "Tattoo": "デザインが仕上がるまで", "Gym": "トレーニングの様子", "Yoga & pilates": "レッスンの雰囲気",
-    "Dance": "レッスンの振り付け", "Martial arts": "練習の様子", "Clothing": "新作を着たところ", "Flowers & gifts": "花束ができるまで",
+    "Dance": "レッスンの振り付け", "Martial arts": "練習の様子", "Clothing": "新作を着たところ", "Jewelry": "新作のアクセサリーを手元で見せるところ", "Flowers & gifts": "花束ができるまで",
     "Pet grooming": "トリミングのビフォーアフター", "Events": "イベントの様子", "Photography": "撮影の裏側",
 }
 

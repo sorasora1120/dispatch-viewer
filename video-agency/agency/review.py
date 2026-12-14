@@ -28,6 +28,9 @@ def check(msg, lead, prof, previous_bodies, fit_service=None, threshold=0.62):
         why.append("お店のサイトの言葉が入っていない")
     if prof and msg["facts"]["phrase"] not in (prof.get("phrase_src") or ""):  # 引用はサイトの元の文にそのままあること
         why.append("引用がサイトの言葉と合わない")
+    from .profile import phrase_ok
+    if msg.get("facts", {}).get("phrase") and not phrase_ok(msg["facts"]["phrase"]):
+        why.append("引用に連絡先・時間・医療の言葉・片方だけのかっこが入っている")
     if "連絡" not in body and "メール" not in body:
         why.append("連絡した理由がない")
     if "高校生" not in body or "実績" not in body:

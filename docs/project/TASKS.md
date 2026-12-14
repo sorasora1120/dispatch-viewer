@@ -17,7 +17,7 @@
 - [ ] （あとでいい）前の Actions の実行を消す（まとめにお店の公開アドレスが残っている）・間違えて作ったリポジトリ AGENCY_CONFIG を消す
 
 ## 2026-12-14 CRM の続き
-- [ ] Sora：AGENCY_CONFIG に CRM_TOKEN=（英数字20文字以上）を足す
+- [ ] （Sora の OK のあと）AGENCY_CONFIG に CRM_TOKEN= と CRM_MODE=dry-run → 1晩見て live。今は入れない
 - [ ] Sora：PC の会話で control-center を非公開リポジトリ sorasora1120/sora-control-center に上げてもらう
 - [ ] Claude：今夜の実行で v3 の文を読んで、よければ PAUSED を外す
 - [ ] Claude：control-center・sales-agent を crm_sync につなぐ（register:<しくみ> を on にしてから）
