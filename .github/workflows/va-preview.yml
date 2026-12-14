@@ -1,0 +1,21 @@
+# 送る前の v4 のメールを何通か見る（読むだけ・送らない・DB は保存しない・アドレスは出さない）
+name: va-preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache/restore@v4
+        with:
+          path: video-agency/data
+          key: va-data-none
+          restore-keys: va-data-
+      - run: python tools/va_preview.py video-agency/data/agency.db 12
