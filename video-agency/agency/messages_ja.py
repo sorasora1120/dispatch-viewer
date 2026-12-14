@@ -22,6 +22,9 @@ import re
 def _name(n):
     """あいさつ用の店名：株式会社・有限会社などを外す。長い名前は途中で切らずに区切りまで。"""
     n = re.sub(r"(株式会社|有限会社|合同会社|\(株\)|（株）)\s*", "", n or "").strip() or (n or "")
+    if re.search(r"[｜|：:]", n):  # 「キャッチコピー：店名」「店名｜説明」→ いちばん短いかたまり（かっこの中は外す）
+        parts = [re.sub(r"[（(].*?[)）]", "", x).strip() for x in re.split(r"[｜|：:]", n)]
+        n = min([x for x in parts if len(x) >= 2] or [n], key=len)
     if len(n) > 24:
         n = re.split(r"[ 　|｜/／・\-]", n)[0][:24] or n[:24]
     return n
@@ -42,7 +45,7 @@ def choose_service(lead, prof, web_pts, video_pts):
 
 # v4（2026-12-14 Sora 承認「短く・自然に・お店にとって何がいいか」、docs/project/email-quality-review.md）：
 # 約500文字 → 約250〜330文字。「〜と思い」を重ねない・あやまるのは多くて1回・相手のメリットを1文入れる
-MSG_VERSION = 5  # 12/14 引用の決まりを足した → 前の v4 も作り直す
+MSG_VERSION = 6  # 12/14 引用の決まり・店名の切り方を足した → 前の文も作り直す
 SUBJ = {
     "video": ["{name}さんへ、ショート動画のご相談", "{name}さんへ（高校生からのショート動画のご相談）", "ショート動画のご相談です（{name}さんへ）"],
     "web": ["{name}さんへ、サイトの見本のご相談", "{name}さんのサイトについてのご相談です", "{name}さんへ（高校生からのサイトのご相談）"],
