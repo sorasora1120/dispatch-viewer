@@ -92,6 +92,15 @@ class Personal(unittest.TestCase):
         self.assertIn("実際に送った 0", txt)
 
 
+class Volume(unittest.TestCase):
+    def test_jp_researches_more_than_100(self):
+        from agency import sources
+        con = db.connect(":memory:")
+        shops = [{"id": f"p{i}", "n": f"お店{i}", "c": "hair_salon", "web": f"https://s{i}.example.jp", "a": "渋谷"} for i in range(150)]
+        research.import_leads(con, shops, lambda x: sources.jp_to_lead(x, "shibuya"))
+        self.assertGreaterEqual(len(research.run_daily(con, limit=research.JP_DAILY, country="JP")), 100)
+
+
 class ReviewFixes(unittest.TestCase):
     def test_no_false_tech_claims(self):
         h = '<html><head><meta name=viewport content="width=device-width"><title>x | 毎朝焼きたての天然酵母パン</title></head>' \

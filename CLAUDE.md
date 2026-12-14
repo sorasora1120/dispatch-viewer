@@ -76,6 +76,20 @@
 - `vocab-app/`：別プロジェクト（単語アプリ VisuWord）。触るときは `.github/workflows/ios-*.yml` が動く
 - `icon-options/` は `.git/info/exclude` で除外しているローカルのみのファイル
 
+## 考え方のきまり（2026-12-14〜、全部の作業で）
+- 引き継ぎ：progress.md のあとに `docs/project/PROJECT_STATE.md` と `TASKS.md` を読む。作業の区切りでこの2つを今の状態に書き直す（決めたことは DECISIONS.md、見つけた問題は KNOWN_ISSUES.md）
+- A 調べてから書く：コードを書く前に、今のコード・データ・ログ・docs を読む
+- B 大事な設計だけ3案を比べる（メリット・デメリット・難しさ・費用・保守・セキュリティ・広げやすさ）。簡単な変更ではやらない
+- C 最初の案を正しいと決めない：大事な変更は、作った担当とは別の担当（`.claude/agents/` の independent-critic・security-reviewer）に欠点を探させてから入れる
+- D エラーは再現して根本の原因を見つけてから直す（systematic-debugging）。直したらそれを再現するテストを足す
+- E 「書けた」と「動く」は別。テスト・コマンドの出力を見てから「できた」と言う（verification-before-completion・`docs/project/QUALITY_STANDARDS.md`）
+- F 同じ問題が2回起きたら、この CLAUDE.md か QUALITY_STANDARDS.md にきまりとして足す
+- G 確かめた事実・推測・まだ確かめていないこと を分けて書く。わからないことを作らない
+- 担当：`.claude/agents/` の9人（ceo-architect・business-researcher・sales-strategist・website-specialist・video-specialist・automation-engineer・qa-engineer・security-reviewer・independent-critic）。担当ごとに変えていいファイルが決まっている。同じファイルを2人で同時に変えない
+- モデル：設計の判断・コードの変更・セキュリティ・最後のレビューは opus、読むだけの調査は sonnet、たくさんの単純な分類は haiku（使えるのはこの3つ。名前を推測して足さない）
+- 上限：サブエージェントは1回の作業で4つまで・作り直しは3回まで・無限に回さない。お金のかかる API・サービスは Sora の承認なしに使わない。テストの名目でお店やお客さんに送らない
+- 作業中の画像やテスト素材を Sora に見せない（完成品だけ。2026-12-14「ゴミを送るな」）
+
 ## コードのルール
 - **`index.html` は CRLF 改行**。編集後も CRLF のままにする（`file index.html` で確認）
 - スプレッドシートは `GVIZ_QUERY` で**使う行と列だけ**読む（全部読むと約8.7MB、絞ると約340KB。2026-10-08）

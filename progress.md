@@ -287,3 +287,4 @@
 - 12/14 Sora 確認：送信済みに Burberry はなかった（送っていない）。
 - 12/14 営業メール v3：お店のサイトの言葉を1つ引用・Web か動画の合う方だけ・高校生本人の言葉・実績は少ないと正直に。送る前に決まりのレビュー（引用がサイトにそのままあるか・AI っぽさ・誇張・前の文と似すぎ）、落ちたら3回作り直し、だめなら送らない。レビュー済み（version 3）の文しか送れない。日本は1日120件調べる。数字は「調べた・外した・確認・合格・送った」を別々に（status.json・Discord）。独立レビュー（別エージェント）の指摘13件を直した（https・スマホ設定・年のウソの指摘、Web のお店に動画の続き、など）。送信は PAUSED のまま
 - 12/14 video-studio に解説ショートの型（studio/explainer.py）。Sora が見せた TikTok の作りを参考。テスト5つ OK
+- 12/14 Claude Code の強化：Skills 7つ追加（dialectic・dispatch・orchestrate・principles・complex-work・secure-code・test-driven-development。全部 Markdown だけ・MIT・中身を読んだ。.claude/skills/THIRD_PARTY.md）。longrun（全体のフックで返事を止める）・webapp-testing（playwright-cli と同じ）は入れない。役割のエージェント9人（.claude/agents/）、引き継ぎファイル（docs/project/）、CLAUDE.md に「考え方のきまり」。試しのテストで日本の調査が50件のままの不具合を見つけて直した（docs/project/EVAL-2026-12-14.md）

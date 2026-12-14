@@ -6,7 +6,7 @@
   python3 -m agency report       今日のレポートを表示
   python3 -m agency optout KEY   配信停止（KEY は tel:5195551234 など。DB の dedup_key）
 """
-import csv, os, re, sys
+import csv, json, os, re, sys
 
 from . import db, report, research
 
@@ -50,10 +50,18 @@ def main(argv):
                 shops = sources.load_jp(area)
                 dups += len(shops) - len({sources.jp_to_lead(x, area)["dedup_key"] for x in shops})  # データの中の同じお店
                 print("import", area, research.import_leads(con, shops, lambda x, a=area: sources.jp_to_lead(x, a)))
-        print("researched:", len(research.run_daily(con, country="JP")))
-        print("messages:", len(research.make_messages(con, country="JP")))
+        print("researched:", len(research.run_daily(con, limit=research.JP_DAILY, country="JP")))
+        print("messages:", len(research.make_messages(con, limit=research.JP_DAILY, country="JP")))
         print("verified:", research.verify_emails(con, research.http_fetch, limit=100, browser=research.browser_fetch))
         print("personalized:", research.personalize(con, research.http_fetch_final, browser=research.browser_fetch)); research.browser_close()
+        # 今日作った個別の文を5通までログに出す（送る前に Claude が読んで確かめるため。宛先は出さない）
+        for n, gm in con.execute("""SELECT l.company_name, l.generated_message FROM events e JOIN leads l ON l.id=e.lead_id
+                                    WHERE e.kind='personalized' AND substr(e.at,1,10)=date('now') ORDER BY e.id DESC LIMIT 5""").fetchall():
+            m = json.loads(gm)
+            print(f"\n----- 個別の文（{m.get('service')}）{n}\n件名：{m.get('subject')}\n{m.get('email')}\n-----")
+        for n, d in con.execute("""SELECT l.company_name, e.detail FROM events e JOIN leads l ON l.id=e.lead_id
+                                   WHERE e.kind IN ('review_failed','no_facts') AND substr(e.at,1,10)=date('now') LIMIT 10""").fetchall():
+            print("作らなかった：", n, "／", d[:120])
         print("sends backfilled:", db.backfill_sends(con))
         cfg = sender.config()
         login_error = ""

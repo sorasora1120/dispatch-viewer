@@ -1,5 +1,5 @@
 # 動画編集代行の営業（日本）を毎晩動かす：調査 → 文 → 送信許可の確認 → 送る → 返信 → レポートを自分にメール
-# 送るのは Secrets の AGENCY_SEND が 1 の時だけ。送信者の名前・住所・メールがない時は送らない（特定電子メール法）
+# 送るのは AGENCY_CONFIG（か個別の Secret）に AGENCY_SEND=1 があり、video-agency/PAUSED がない時だけ。送信者の名前・住所・メールがない時は送らない（特定電子メール法）
 # DB はリポジトリに入れない（メールアドレスを公開しない）。actions/cache に置き、消えても Gmail の送信済みを見て2回送らない
 name: video-agency-jp
 on:
