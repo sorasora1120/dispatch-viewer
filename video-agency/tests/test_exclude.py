@@ -31,7 +31,7 @@ class Exclude(unittest.TestCase):
     def test_never_sent_even_if_verified(self):
         con = db.connect(":memory:")
         research.import_leads(con, [jp("Burberry Childrenswear", "b@shop.example"), jp("小さなパン屋", "p@shop.example")], sources.jp_to_lead)
-        research.run_daily(con, country="JP"); research.make_messages(con, country="JP"); con.execute("""UPDATE leads SET generated_message=json_set(generated_message, '$.version', 4) WHERE generated_message IS NOT NULL""")
+        research.run_daily(con, country="JP"); research.make_messages(con, country="JP"); con.execute("""UPDATE leads SET generated_message=json_set(generated_message, '$.version', 4, '$.facts', json('{"phrase": "毎朝焼きたてのパン"}')) WHERE generated_message IS NOT NULL""")
         research.verify_emails(con, lambda u: "b@shop.example p@shop.example")
         # 前に調べてしまったお店（決まりができる前）も、送る直前で止まる
         con.execute("UPDATE leads SET researched_at='2026-12-13', generated_message=(SELECT generated_message FROM leads WHERE company_name='小さなパン屋'), contact_permission_status='published_verified', sending_status='not_sent' WHERE company_name LIKE 'Burberry%'")

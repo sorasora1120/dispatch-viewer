@@ -19,7 +19,7 @@ def _meta(html, name):
     return _text(m.group(1)) if m else ""
 
 
-BAD_PHRASE = re.compile(r"[@＠]|https?://|www\.|\d{2,4}[-‐ー−]\d{2,4}[-‐ー−]\d{3,4}|営業時間|定休|受付時間|TEL|Tel|電話|FAX|〒|\d{1,2}[:：]\d{2}|当院|当クリニック|診療|治療", re.I)
+BAD_PHRASE = re.compile(r"[@＠]|https?://|www\.|\d{2,4}[-‐ー−]\d{2,4}[-‐ー−]\d{3,4}|営業時間|定休|受付時間|TEL|Tel|電話|FAX|〒|\d{1,2}[:：]\d{2}|当院|当クリニック|診療|治療|\b[\w-]+\.(?:com|jp|net|org|co|io|tokyo|shop|info|biz)\b|[都道府県][^\s、。]{0,6}[区市町村郡]|[区市町村][^\s、。]{0,8}\d|丁目|番地|\d+番\d+号", re.I)  # 住所
 PAIRS = ["（）", "()", "「」", "『』", "【】", "[]", "〈〉", "《》"]
 
 

@@ -295,4 +295,4 @@
   - push：前の「okay」で main に push 済み（force push なし）。dispatch-viewer は公開リポジトリ。秘密・お店のアドレスなしを確認
   - CRM v2 を本番に（0件を確認・関数を backup-20261214-before-v2.sql に保存・rollback-v2.sql で戻せることをローカルで確認・入れたあと関数の中身がテストと同じ）
   - video-agency：ワークフローに CRM_MODE_LOCK=dry-run（Secret に何を書いても live にならない）。crm-inventory に dry-run の件数を足した
-  - メール v4：約500 → 330〜410文字。見本10通（架空）docs/project/email-samples-v4.md。送るのは v4 だけ。PAUSED はそのまま（Sora が本物の文を見るまで送らない）
+  - メール v4：約500 → 330〜410文字。確認の実行で本物の v4 が49通、1通に住所の引用 → 決まりを足し、送る直前にも止める。見本10通（架空）docs/project/email-samples-v4.md。送るのは v4 だけ。PAUSED はそのまま（Sora が本物の文を見るまで送らない）

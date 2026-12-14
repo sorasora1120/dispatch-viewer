@@ -103,6 +103,10 @@ def can_send(con, lead, cfg, sent_today, cap):
         v3 = False
     if not v3:  # 2026-12-14〜 個別の文（レビュー済み）だけ送る
         return False, "個別の文がまだ（レビュー前）"
+    from .profile import phrase_ok  # 送る直前にも引用を確かめる（前に作った文でも、あとで足した決まりで止める）
+    ph = ((json.loads(lead["generated_message"]) or {}).get("facts") or {}).get("phrase") or ""
+    if not ph or not phrase_ok(ph):
+        return False, "引用に連絡先・住所などが入っている"
     if sent_today >= cap:
         return False, "今日の上限"
     return True, ""

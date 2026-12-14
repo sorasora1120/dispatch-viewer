@@ -114,7 +114,7 @@ class ReviewFixes(unittest.TestCase):
         from agency import followup
         con = db.connect(":memory:")
         r = lead_row(con, sending_status="sent", reply_status="interested",
-                     generated_message=json.dumps({"subject": "s", "service": "web", "version": 4}))
+                     generated_message=json.dumps({"subject": "s", "service": "web", "version": 4, "facts": {"phrase": "毎朝焼きたてのパン"}}))
         plan = followup.plan(con)
         self.assertIn("見本", plan[0][3])
         self.assertNotIn("動画", plan[0][3])
@@ -149,7 +149,8 @@ class PhraseSafety(unittest.TestCase):
     def test_bad_phrases_rejected(self):
         from agency import profile
         for p in ["お問い合わせ info@shop.example まで", "営業時間11:00〜20:00 定休日水曜", "TEL 03-1234-5678 までどうぞ",
-                  "（当院調べによる満足度の高さ", "髪を大切にするサロン（クー", "当院は痛みの少ない治療をしています"]:
+                  "（当院調べによる満足度の高さ", "髪を大切にするサロン（クー", "当院は痛みの少ない治療をしています",
+                  "tokyo.com 渋谷区神宮前4", "東京都渋谷区神宮前4丁目のお店", "shop.jp で予約できます"]:
             self.assertFalse(profile.phrase_ok(p), p)
         for p in ["毎朝焼きたての天然酵母パンをお届けします", "髪にやさしい（オーガニック）カラー"]:
             self.assertTrue(profile.phrase_ok(p), p)
@@ -165,6 +166,18 @@ class PhraseSafety(unittest.TestCase):
         msg = {"email": "x", "facts": {"phrase": "営業時間11"}, "service": "video"}
         ok, why = review.check(msg, {}, {"phrase_src": "営業時間11"}, [])
         self.assertTrue(any("連絡先" in w for w in why))
+
+    def test_old_message_with_bad_quote_not_sent(self):
+        """前に作った v4 の文でも、引用に住所・ドメインがあれば送る直前に止める（12/14 本物のログ）。"""
+        from agency import compliance
+        con = db.connect(":memory:")
+        cfg = {"SENDER_NAME": "n", "SENDER_ADDRESS": "a", "SENDER_EMAIL": "s@x.example", "GMAIL_USER": "s@x.example"}
+        bad = lead_row(con, generated_message=json.dumps({"version": 4, "facts": {"phrase": "tokyo.com 渋谷区神宮前4"}}))
+        ok, why = compliance.can_send(con, bad, cfg, 0, 10)
+        self.assertFalse(ok); self.assertIn("引用", why)
+        good = lead_row(con, dedup_key="jp:g", contact_email="g@x.example",
+                        generated_message=json.dumps({"version": 4, "facts": {"phrase": "毎朝焼きたてのパン"}}))
+        self.assertEqual(compliance.can_send(con, good, cfg, 0, 10), (True, ""))
 
     def test_jewelry_is_not_clothing(self):
         from agency import sources
