@@ -15,6 +15,9 @@
 - video-studio（qa・finish・make・titlecard・explainer）：テストの素材だけ。お店の動画は 0 本
 - Supabase の CRM：プロジェクトは起きている（ACTIVE_HEALTHY）。テーブルはまだ作っていない
 
+## 別の場所にあるもの（2026-12-14 監査）
+- 家の PC の sora-control-center（見本サイト・台本から動画・承認・AI 社員6人・Ollama）と sora-sales-agent（Windsor の Facebook 587店）。DB も管理画面も Video Agency と別。くわしくは AUDIT-2026-12-14-integration.md
+
 ## まだないもの
 - Website Factory（お店ごとの見本サイトを自動で作るしくみ）のコード
 - Discord のボタン・承認の記録
