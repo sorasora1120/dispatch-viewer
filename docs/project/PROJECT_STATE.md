@@ -26,3 +26,4 @@
 ## 2026-12-14 共通 CRM
 - 実装・テスト済み：Supabase の共通 CRM（docs/project/CRM.md）、video-agency の crm.py（送る前の確認・毎晩の同期）。テスト 51 OK、SQL はロールバックで確認。
 - まだ動いていない：CRM_TOKEN が AGENCY_CONFIG にない → 本番では使っていない。control-center・sales-agent はまだつないでいない（PC のコードが GitHub にない）。
+- 12/14 追記：移行の道具 tools/crm_migrate.py（読むだけ）・crm_count・本番 DB の下見（2,582店）。register は全部 off（本番につなぐまで）。PC の作業は docs/project/PC-control-center-migration.md。
