@@ -16,7 +16,7 @@ def config(env=None):
     """設定。GitHub の Secret「AGENCY_CONFIG」1つに「名前=値」を1行ずつ書けば全部入る（12/13「めんどい」→ 1つにまとめた）。
     SENDER_EMAIL は書かなければ GMAIL_USER、1日の上限は書かなければ 10。"""
     env = os.environ if env is None else env
-    keys = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "SENDER_NAME", "SENDER_ADDRESS", "SENDER_EMAIL", "AGENCY_SEND", "AGENCY_DAILY_CAP", "DISCORD_WEBHOOK")
+    keys = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "SENDER_NAME", "SENDER_ADDRESS", "SENDER_EMAIL", "AGENCY_SEND", "AGENCY_DAILY_CAP", "DISCORD_WEBHOOK", "CRM_TOKEN")
     cfg = {k: env.get(k, "") for k in keys}
     for line in (env.get("AGENCY_CONFIG") or "").splitlines():
         line = line.replace("＝", "=")
@@ -56,7 +56,7 @@ def build(lead, cfg):
     return msg
 
 
-def run(con, cfg=None, smtp_factory=None, now=None):
+def run(con, cfg=None, smtp_factory=None, now=None, crm_blocked=None):
     cfg = cfg or config()
     live = cfg.get("AGENCY_SEND") == "1"
     cap = daily_cap(con, cfg, now)
@@ -69,18 +69,23 @@ def run(con, cfg=None, smtp_factory=None, now=None):
     # 興味ありへの返事と、7日たった1回だけのもう一度（新しいお店より先）
     from . import followup
     try:
-        if live and compliance.sender_ok(cfg) and followup.plan(con, now):
+        if live and compliance.sender_ok(cfg) and followup.plan(con, now, crm_blocked or {}):
             smtp = (smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())))()
             smtp.login(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
         if compliance.sender_ok(cfg):
-            fu = followup.run(con, cfg, smtp, live, cap - sent_today, now)
+            fu = followup.run(con, cfg, smtp, live, cap - sent_today, now, crm_blocked or {})
             result.update(fu)
             sent_today += fu["auto_reply"] + fu["followup"]
     except Exception as e:
         result["errors"] += 1
         result["stopped"] = f"返事・もう一度のメールでエラー（{type(e).__name__}）"
         return result
+    crm_blocked = crm_blocked or {}
     for r in rows:
+        if r["dedup_key"] in crm_blocked:  # 共通 CRM：配信停止・別の事業が最近連絡した
+            why = crm_blocked[r["dedup_key"]]
+            result["blocked"][why] = result["blocked"].get(why, 0) + 1
+            continue
         ok, why = compliance.can_send(con, r, cfg, sent_today + result["sent"] + result["would_send"], cap)
         if not ok and why.startswith("営業先にしない"):
             con.execute("UPDATE leads SET sending_status='excluded' WHERE id=?", (r["id"],))

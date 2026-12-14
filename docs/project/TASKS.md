@@ -15,3 +15,10 @@
 ## Sora の確認待ち
 - [ ] Discord の自分だけのチャンネルに Webhook を作って、AGENCY_CONFIG に `DISCORD_WEBHOOK=` を足す
 - [ ] （あとでいい）前の Actions の実行を消す（まとめにお店の公開アドレスが残っている）・間違えて作ったリポジトリ AGENCY_CONFIG を消す
+
+## 2026-12-14 CRM の続き
+- [ ] Sora：AGENCY_CONFIG に CRM_TOKEN=（英数字20文字以上）を足す
+- [ ] Sora：PC の会話で control-center を非公開リポジトリ sorasora1120/sora-control-center に上げてもらう
+- [ ] Claude：今夜の実行で v3 の文を読んで、よければ PAUSED を外す
+- [ ] Claude：control-center・sales-agent を crm_sync につなぐ（register:<しくみ> を on にしてから）
+- [ ] Discord：Webhook → レポート → ボタン（ops_approvals）

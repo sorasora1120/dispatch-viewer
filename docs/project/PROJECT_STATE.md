@@ -22,3 +22,7 @@
 - Website Factory（お店ごとの見本サイトを自動で作るしくみ）のコード
 - Discord のボタン・承認の記録
 - 字幕の文字起こし（faster-whisper。家の PC が必要）
+
+## 2026-12-14 共通 CRM
+- 実装・テスト済み：Supabase の共通 CRM（docs/project/CRM.md）、video-agency の crm.py（送る前の確認・毎晩の同期）。テスト 51 OK、SQL はロールバックで確認。
+- まだ動いていない：CRM_TOKEN が AGENCY_CONFIG にない → 本番では使っていない。control-center・sales-agent はまだつないでいない（PC のコードが GitHub にない）。

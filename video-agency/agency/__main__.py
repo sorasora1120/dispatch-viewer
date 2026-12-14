@@ -87,21 +87,48 @@ def main(argv):
         else:
             login_error = "Gmail の設定がない"
         paused = os.path.exists(os.path.join(HERE, "PAUSED"))  # このファイルがある間は送らない（調べる・確かめる・返信を読むは続ける）
-        if login_error or paused:
+        from . import crm
+        cl, crm_stop, crm_blocked, crm_note = crm.client(cfg), "", {}, "CRM_TOKEN なし（共通 CRM は使っていない）"
+        if cl:
+            try:
+                crm_stop, crm_blocked = crm.precheck(con, cl)
+                crm_note = f"CRM で止めたお店 {len(crm_blocked)}"
+                for k, why in crm_blocked.items():  # ほかの事業で「不要」と言われたお店は、こっちでも配信停止にする
+                    if "配信停止" in why:
+                        con.execute("INSERT OR IGNORE INTO opt_outs(key, reason) VALUES (?, ?)", (k, why[:100]))
+                        con.execute("UPDATE leads SET opt_out_status=1 WHERE dedup_key=?", (k,))
+                con.commit()
+            except Exception as e:  # 確かめられない時は送らない
+                crm_stop = f"共通 CRM につながらない（{type(e).__name__}）"
+        if login_error or paused or crm_stop:
             cfg = dict(cfg, AGENCY_SEND="")
-        res = sender.run(con, cfg)
+        res = sender.run(con, cfg, crm_blocked=crm_blocked)
+        res["crm"] = crm_note
         res["duplicates"] = dups
         if paused:
             res["stopped"] = "一時停止中（video-agency/PAUSED）：" + open(os.path.join(HERE, "PAUSED"), encoding="utf-8").read().strip()[:120]
         if login_error:
             res["stopped"] = (res.get("stopped", "") + " / " if paused else "") + login_error
-        elif box:  # 興味ありのお店から動画が届いていたら、自動で編集して Sora に送る
+        if crm_stop:
+            res["stopped"] = (res.get("stopped", "") + " / " if res.get("stopped") else "") + crm_stop
+        if not login_error and box:  # 興味ありのお店から動画が届いていたら、自動で編集して Sora に送る
             from . import clips
             try:
                 res["clips"] = clips.run(con, box, cfg, lambda: __import__("smtplib").SMTP_SSL("smtp.gmail.com", 465))
             except Exception as e:
                 res["clips"] = {"made": 0, "links": [], "failed": [f"エラー {type(e).__name__}"]}
             print("clips:", {k: (v if k == "made" else len(v)) for k, v in res["clips"].items()})
+        if cl:
+            try:
+                res["crm_sync"] = crm.sync(con, cl)
+            except Exception as e:
+                res["crm_sync"] = f"失敗（{type(e).__name__}）"
+            try:
+                crm.log_run(cl, "stopped" if res.get("stopped") else "ok",
+                            {"sent": res.get("sent"), "would_send": res.get("would_send"), "errors": res.get("errors"),
+                             "stopped": bool(res.get("stopped")), "crm_sync": res.get("crm_sync")})
+            except Exception as e:
+                print("crm log: failed", type(e).__name__)
         print("send:", res)
         text = report.daily(con, send=res)
         from . import status
