@@ -106,3 +106,16 @@ revoke all on function public.crm_sync(text,text,jsonb,jsonb) from public;
 revoke all on function public.ops_log_run(text,text,text,jsonb) from public;
 grant execute on function public.crm_sync(text,text,jsonb,jsonb) to anon, authenticated;
 grant execute on function public.ops_log_run(text,text,text,jsonb) to anon, authenticated;
+
+-- crm_count（2026-12-14、適用済み）：移行の照合用。そのしくみが入れた件数だけ返す
+create or replace function public.crm_count(p_source text, p_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  perform _ops_auth(p_source, p_token);
+  return jsonb_build_object(
+    'shops', (select count(*) from crm_shops where source = p_source),
+    'touches', (select count(*) from crm_touches where source = p_source),
+    'do_not_contact', (select count(*) from crm_shops where source = p_source and do_not_contact));
+end $$;
+revoke all on function public.crm_count(text,text) from public;
+grant execute on function public.crm_count(text,text) to anon, authenticated;

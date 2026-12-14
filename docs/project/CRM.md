@@ -17,7 +17,8 @@ Supabase プロジェクト `ggonrzyuntrzrjthufwa`（Free・ai-company と同じ
 - 書くのは関数だけ：`crm_sync`・`crm_check`・`ops_log_run`（SECURITY DEFINER）。しくみごとのトークン（20文字以上）で確かめる。
 - 最初の1回でトークンを登録。登録できるのは `ops_flags` の `register:<しくみ>` が `on` のしくみだけで、登録したら自動で `off`
   （URL と公開キーは公開リポジトリにあるので、ほかの人が先に登録できないように）。
-  今 `on` なのは video-agency だけ。sales-agent・control-center をつなぐ時に Claude が `on` にする。
+  今は全部 `off`（12/14 Sora「最初は読み書きのテストだけ・本番営業には接続しない」）。つなぐ時に Claude が `on` にする。
+  `off` の間に CRM_TOKEN を入れると、video-agency は「確かめられない」で送らなくなる（安全側）ので、つなぐ日まで入れない。
 - 読むのは Sora のログイン（RLS、uid 74961dcf-…）だけ。anon は表を読めない。
 - `crm_check`：配信停止、または **別の事業** がこの30日に連絡したお店を返す。`stop_all` も返す。
 - 配信停止は同期で戻らない（一度 true になったら true のまま）。

@@ -1,0 +1,27 @@
+# 共通 CRM への移行の下見（読むだけ）：video-agency の DB（actions/cache）を戻して、件数・重複・欠けだけ出す
+# DB は書き換えない（mode=ro で開く・cache も保存しない）。店名・アドレスは出さない。CRM には送らない
+name: crm-inventory
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: DB を戻す（読むだけ）
+        uses: actions/cache/restore@v4
+        with:
+          path: video-agency/data
+          key: va-data-none
+          restore-keys: va-data-
+      - name: 件数・重複・欠け
+        run: |
+          [ -f video-agency/data/agency.db ] || { echo "DB がない"; exit 1; }
+          python tools/crm_migrate.py inventory video-agency/data/agency.db | tee inv.json
+          python -c "import json;d=json.load(open('inv.json'));d.pop('tables',None);print('SUMMARY', json.dumps(d, ensure_ascii=False))" | tee -a "$GITHUB_STEP_SUMMARY"
