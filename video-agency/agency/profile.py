@@ -40,6 +40,12 @@ def phrase_ok(p):
         return False
     if len(re.sub(r"\s", "", p)) < 10 or len(re.findall(r"[ぁ-ん]", p)) < 3:
         return False
+    # 3回目（v6 を12通）：時間の切れはし「平日は22時まで、土曜」・文の途中から「という合言葉で…」・
+    # 途中で切れた「…を展開し、雑誌」・画面の文「他の方法で問い合わせますか」・チェーン「3店舗」
+    if re.search(r"時まで|平日|土曜|日曜|祝日|問い合わせ|ますか|\d+店舗|店舗を展開", p) or re.match(r"(という|って|[をにがはでもやの]|から|まで|より)", p):
+        return False
+    if "、" in p and len(p.rsplit("、", 1)[1]) <= 3:
+        return False
     return all(p.count(a) == p.count(b) for a, b in PAIRS)
 
 
