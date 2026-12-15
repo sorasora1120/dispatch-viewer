@@ -63,7 +63,7 @@ class Flow(unittest.TestCase):
             os.unlink(path)
 
     def test_check_verdict_not_sent(self):
-        r = lead_row(self.con, generated_message=json.dumps({"version": 10, "facts": {"phrase": "毎朝焼きたてのパンを届けます"},
+        r = lead_row(self.con, generated_message=json.dumps({"version": 11, "facts": {"phrase": "毎朝焼きたてのパンを届けます"},
                                                              "qa": {"verdict": "check"}}))
         quality.human_decisions = lambda p=None: {quality.review_id(dict(r)): ("ok", "")}
         self.assertIn("品質判定", compliance.can_send(self.con, r, CFG, 0, 10)[1])
@@ -114,3 +114,15 @@ class HumanFound(unittest.TestCase):
         from agency import profile
         self.assertFalse(profile.phrase_ok("美容室を渋谷でお探しでしたらL.DORADOへお越しください"))
         self.assertFalse(profile.phrase_ok("インストラクターを目指す方へ"))
+
+
+    def test_quote_cut_midway_fails(self):
+        msg = {"email": "実績はほとんどありません。1本、無料で。合わなければそれで終わりで大丈夫です。", "facts": {"phrase": "モデルが通う人気のトップネイルサロン"}}
+        lead = {"company_name": "DLAW", "industry": "Nails"}
+        g = quality.grade(msg, lead, {"phrase_src": "原宿にある、有名タレント・モデルが通う人気のトップネイルサロン"})
+        self.assertFalse(g["checks"]["quote_whole"])
+        self.assertEqual(g["verdict"], "fail")
+
+    def test_pudding_cafe_hook(self):
+        from agency import messages_ja
+        self.assertEqual(messages_ja.pick_hook("Café", "オープンなカフェレストラン。渋谷はちみつを使ったプリン。"), "スイーツを仕上げる手元")

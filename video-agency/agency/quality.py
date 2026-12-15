@@ -92,6 +92,9 @@ def grade(msg, lead, prof, page_text=None):
     src = (prof or {}).get("phrase_src") or ""
     checks["quote_in_source"] = bool(ph) and ph in src
     checks["quote_safe"] = phrase_ok(ph)
+    # 12/15 人の確認：「有名タレント・モデルが通う…」の「・」の後ろから引用していた（文の途中から切った引用）
+    i = src.find(ph) if ph else -1
+    checks["quote_whole"] = i <= 0 or src[i - 1] in "。．.！!？?」』）)｜|／/:：\n 　、,♪★☆"
     checks["scope"] = scope_ok(msg)
     body = msg.get("email") or ""
     checks["name"] = name_ok(lead.get("company_name"))
@@ -110,6 +113,8 @@ def grade(msg, lead, prof, page_text=None):
         reasons.append("店名が日本語の表記でない（中国語の簡体字など。正しい呼び方が分からない）")
     if not checks["hook"]:
         reasons.append(f"お店の中身と合わない言い方がある（{wrong[0]}）")
+    if not checks["quote_whole"]:
+        reasons.append("引用が文の途中から始まっている")
     if not checks["quote_in_source"]:
         reasons.append("引用が保存した原文にない")
     if not checks["quote_safe"]:

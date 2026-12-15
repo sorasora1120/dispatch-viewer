@@ -28,7 +28,7 @@ class JP(unittest.TestCase):
     def load(self, shops):
         research.import_leads(self.con, shops, sources.jp_to_lead)
         research.run_daily(self.con, country="JP")
-        research.make_messages(self.con, country="JP"); self.con.execute("""UPDATE leads SET generated_message=json_set(generated_message, '$.version', 10, '$.facts', json('{"phrase": "毎朝焼きたてのパンを届けます"}'), '$.qa', json('{"verdict": "pass"}')) WHERE generated_message IS NOT NULL""")
+        research.make_messages(self.con, country="JP"); self.con.execute("""UPDATE leads SET generated_message=json_set(generated_message, '$.version', 11, '$.facts', json('{"phrase": "毎朝焼きたてのパンを届けます"}'), '$.qa', json('{"verdict": "pass"}')) WHERE generated_message IS NOT NULL""")
 
     def test_message_ja_no_flags(self):
         for x in [jp("サロンA", "a@shop.example"), jp("カフェB", "b@shop.example", c="cafe")]:
