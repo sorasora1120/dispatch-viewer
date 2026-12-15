@@ -5,3 +5,5 @@
 - sales-agent・control-center：家の PC の中だけ。クラウドからは見られない
 - Discord：作ってあるが一度も送っていない（Webhook・Bot がない）
 - 今夜の作業：Sora の OK のあと main に push 済み（force push なし）。dispatch-viewer は**公開リポジトリ**（秘密・個人情報が入っていないことは確かめた）
+
+- 12/15 メール12通の検証：合格5・要確認2・不合格5。テスト77個 OK。送信は止めたまま（Sora の human_review.txt の ok 待ち）。video-agency-jp は手動で止められている（理由不明・戻していない）。
