@@ -74,3 +74,15 @@ class Flow(unittest.TestCase):
         out = research.personalize(self.con, lambda url: html)
         self.assertEqual(out["made"], 0)
         self.assertIn("業種が合わない", self.con.execute("SELECT notes FROM leads").fetchone()[0])
+
+
+class PageText(unittest.TestCase):
+    def test_meta_description_is_kept(self):
+        # 12/15 引用を説明文から取ったのに、照合でタグごと消して8通が誤って不合格になった
+        h = ('<html><head><meta name="description" content="毎朝焼きたての&amp;パンを届けます">'
+             '<title>x</title></head><body><p>本文</p><script>var a=1</script></body></html>')
+        t = quality.page_text(h)
+        self.assertIn("毎朝焼きたての&パンを届けます", t)
+        self.assertIn("本文", t)
+        self.assertNotIn("<p>", t)
+        self.assertNotIn("var a", t)

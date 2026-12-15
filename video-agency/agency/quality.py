@@ -122,3 +122,14 @@ def human_decisions(path=None):
     except FileNotFoundError:
         pass
     return out
+
+
+def page_text(html_src):
+    """ページの見える文と、説明文（meta description・og:description・title）を合わせる。
+    引用は説明文から取ることがあるので、タグを消すだけだと照合できない（12/15 va-verify で8通が誤って不合格）。"""
+    import html as _h
+    h = html_src or ""
+    metas = re.findall(r'<meta[^>]+(?:name|property)=["\']?(?:description|og:description|og:title)["\']?[^>]*>', h, re.I)
+    extra = [(re.search(r'content=["\']([^"\']*)', m, re.I) or [None, ""])[1] for m in metas]
+    body = re.sub(r"<script\b.*?</script>|<style\b.*?</style>|<[^>]+>", " ", h, flags=re.S | re.I)
+    return _h.unescape(" ".join(extra + [body]))

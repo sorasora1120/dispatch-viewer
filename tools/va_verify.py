@@ -35,7 +35,7 @@ for r in rows:
     url = (m.get("facts") or {}).get("source_url") or prof.get("url")
     got = research.http_fetch_final(url) if url else None
     page = got[0] if isinstance(got, tuple) else got
-    text = re.sub(r"<script\b.*?</script>|<style\b.*?</style>|<[^>]+>", " ", page or "", flags=re.S | re.I)
+    text = quality.page_text(page)
     g = quality.grade(m, lead, prof, page_text=text if page else None)
     if not page:
         g["reasons"].append("引用元のページを今は開けなかった（照合できない）")
