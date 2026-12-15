@@ -1,14 +1,23 @@
 """送る前のメールを1通ずつ検証する（読むだけ・送らない・DB に書かない）。2026-12-15 Sora の検証の指示。
 引用元のページを今もう一度開いて、引用が本当にあるか・業種と提案が合うか・無料の範囲・実績の書き方を見て、
 pass / check（要確認）/ fail を理由つきで出す。アドレスは出さない（@ を含む行は消す）。
-使い方: python tools/va_verify.py video-agency/data/agency.db [件数]"""
-import json, re, sqlite3, sys
+使い方: python tools/va_verify.py video-agency/data/agency.db [件数] [--regen]
+--regen：DB の「コピー」で最新の版の文を作り直してから検証する（元の DB は開くだけ・書かない。コピーは捨てる）"""
+import json, os, re, shutil, sqlite3, sys, tempfile
 sys.path.insert(0, "video-agency")
-from agency import quality, research
+from agency import db as adb, quality, research
 from agency.messages_ja import MSG_VERSION
 
-db, n = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 12
-con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+src, n = args[0], int(args[1]) if len(args) > 1 else 12
+if "--regen" in sys.argv:
+    tmp = os.path.join(tempfile.mkdtemp(), "copy.db")
+    shutil.copyfile(src, tmp)  # 元の DB は読むだけ
+    c = adb.connect(tmp)
+    print("regen (copy):", research.personalize(c, research.http_fetch_final, limit=n + 8, budget_s=420))
+    c.close()
+    src = tmp
+con = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
 con.row_factory = sqlite3.Row
 rows = con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_permission_status='published_verified'
     AND sending_status='not_sent' AND opt_out_status=0 AND generated_message IS NOT NULL ORDER BY priority_score DESC""").fetchall()
