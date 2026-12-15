@@ -63,6 +63,15 @@ def industry_fit(lead, prof):
     return "ok", f"業種（{ind}）とサイトの文が合う"
 
 
+def name_ok(name):
+    """店名が日本の表記か（12/15：中国語の簡体字の名前「宝石广场 手表维修中心 涩谷」で、そのまま「〇〇さん」と呼んでいた）。"""
+    try:
+        (name or "").encode("shift_jis")
+        return bool((name or "").strip())
+    except UnicodeEncodeError:
+        return False
+
+
 def scope_ok(msg):
     """無料で作る範囲が書いてあるか：数（1本／1ページ・1枚）・無料・断ってよいこと。"""
     body = msg.get("email") or ""
@@ -85,12 +94,22 @@ def grade(msg, lead, prof, page_text=None):
     checks["quote_safe"] = phrase_ok(ph)
     checks["scope"] = scope_ok(msg)
     body = msg.get("email") or ""
+    checks["name"] = name_ok(lead.get("company_name"))
+    from . import messages_ja as _mj
+    p = prof or {}
+    want = _mj.pick_hook(lead.get("industry") or "", " ".join([lead.get("company_name") or "", p.get("title") or "", p.get("desc") or "", p.get("phrase_src") or ""]))
+    wrong = [h for h in set(_mj.HOOK.values()) | {h for _, h in _mj.SUB_HOOK} if h not in (want, "お店の雰囲気") and h in body]
+    checks["hook"] = not wrong
     checks["honest"] = ("実績" in body and "ほとんど" in body) and not CLAIMS.search(body.replace(ph, ""))
     if page_text is not None:
         norm = lambda t: re.sub(r"\s+", "", t or "")
         checks["quote_on_page"] = norm(ph) in norm(page_text)
     if fit == "ng":
         reasons.append(why)
+    if not checks["name"]:
+        reasons.append("店名が日本語の表記でない（中国語の簡体字など。正しい呼び方が分からない）")
+    if not checks["hook"]:
+        reasons.append(f"お店の中身と合わない言い方がある（{wrong[0]}）")
     if not checks["quote_in_source"]:
         reasons.append("引用が保存した原文にない")
     if not checks["quote_safe"]:

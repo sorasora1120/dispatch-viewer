@@ -68,7 +68,7 @@ class Personal(unittest.TestCase):
         self.assertEqual(out["made"], 1)
         r = self.con.execute("SELECT * FROM leads").fetchone()
         m = json.loads(r["generated_message"])
-        self.assertEqual(m["version"], 9)
+        self.assertEqual(m["version"], messages_ja.MSG_VERSION)
         self.assertEqual(m["open"], "hi")  # SNS 用の文は残す
         self.assertTrue(compliance.can_send(self.con, r, cfg, 0, 10)[0])
 
@@ -115,7 +115,7 @@ class ReviewFixes(unittest.TestCase):
         from agency import followup
         con = db.connect(":memory:")
         r = lead_row(con, sending_status="sent", reply_status="interested",
-                     generated_message=json.dumps({"subject": "s", "service": "web", "version": 9, "facts": {"phrase": "毎朝焼きたてのパンを届けます"}}))
+                     generated_message=json.dumps({"subject": "s", "service": "web", "version": 10, "facts": {"phrase": "毎朝焼きたてのパンを届けます"}}))
         plan = followup.plan(con)
         self.assertIn("見本", plan[0][3])
         self.assertNotIn("動画", plan[0][3])
@@ -193,11 +193,11 @@ class PhraseSafety(unittest.TestCase):
         from agency import compliance
         con = db.connect(":memory:")
         cfg = {"SENDER_NAME": "n", "SENDER_ADDRESS": "a", "SENDER_EMAIL": "s@x.example", "GMAIL_USER": "s@x.example"}
-        bad = lead_row(con, generated_message=json.dumps({"version": 9, "facts": {"phrase": "tokyo.com 渋谷区神宮前4"}}))
+        bad = lead_row(con, generated_message=json.dumps({"version": 10, "facts": {"phrase": "tokyo.com 渋谷区神宮前4"}}))
         ok, why = compliance.can_send(con, bad, cfg, 0, 10)
         self.assertFalse(ok); self.assertIn("引用", why)
         good = lead_row(con, dedup_key="jp:g", contact_email="g@x.example",
-                        generated_message=json.dumps({"version": 9, "facts": {"phrase": "毎朝焼きたてのパンを届けます"}, "qa": {"verdict": "pass"}}))
+                        generated_message=json.dumps({"version": 10, "facts": {"phrase": "毎朝焼きたてのパンを届けます"}, "qa": {"verdict": "pass"}}))
         self.assertEqual(compliance.can_send(con, good, cfg, 0, 10), (True, ""))
 
     def test_jewelry_is_not_clothing(self):

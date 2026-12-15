@@ -15,6 +15,32 @@ HOOK = {
     "Pet grooming": "トリミングのビフォーアフター", "Events": "イベントの様子", "Photography": "撮影の裏側",
 }
 
+# 12/15 人の確認で：カバンのお店に「服のコーディネート」、タンゴ教室に「トレーニングの様子」と書いていた。
+# 業種の言葉がサイトの文に出てくる時だけ、その業種の言い方を使う。先に下の細かい決まりを見る。
+HOOK_NEED = {
+    "Gym": r"トレーニング|ジム|フィットネス|筋|ボクシング|キック|パーソナル|gym|fitness|training",
+    "Clothing": r"服|コーデ|アパレル|ファッション|ウェア|古着|wear|clothing",
+    "Yoga & pilates": r"ヨガ|ピラティス|yoga|pilates", "Dance": r"ダンス|タンゴ|バレエ|dance",
+    "Nails": r"ネイル|nail", "Hair salon": r"美容室|美容院|ヘア|hair|カット|カラー",
+}
+SUB_HOOK = [
+    (r"タンゴ|ダンス|バレエ|dance", "レッスンの雰囲気"), (r"ヨガ|ピラティス|yoga|pilates", "レッスンの雰囲気"),
+    (r"時計|ウォッチ|watch|ジュエリー|指輪", "商品を手元で見せるところ"),
+    (r"バッグ|財布|キーケース|革小物|レザー|leather", "商品を手元で見せるところ"),
+    (r"ネイル|nail", "ネイルを仕上げる手元"), (r"ヘッドスパ|カラー|カット", "カットやカラーのビフォーアフター"),
+]
+
+
+def pick_hook(industry, text):
+    text = text or ""
+    need = HOOK_NEED.get(industry)
+    if industry in HOOK and (not need or re.search(need, text, re.I)):
+        return HOOK[industry]
+    for pat, hook in SUB_HOOK:
+        if re.search(pat, text, re.I):
+            return hook
+    return "お店の雰囲気"
+
 
 import re
 
@@ -45,7 +71,7 @@ def choose_service(lead, prof, web_pts, video_pts):
 
 # v4（2026-12-14 Sora 承認「短く・自然に・お店にとって何がいいか」、docs/project/email-quality-review.md）：
 # 約500文字 → 約250〜330文字。「〜と思い」を重ねない・あやまるのは多くて1回・相手のメリットを1文入れる
-MSG_VERSION = 9  # 12/15 品質判定・人の確認・引用元を保存。 12/14 4回目（FAQ・通販・会社のスローガン）。 12/14 3回目の決まり。 12/14 引用の決まり・店名の切り方を足した → 前の文も作り直す
+MSG_VERSION = 10  # 12/15 2回目：店名の表記・お店に合わない言い方・案内の文の引用。 12/15 品質判定・人の確認・引用元を保存。 12/14 4回目（FAQ・通販・会社のスローガン）。 12/14 3回目の決まり。 12/14 引用の決まり・店名の切り方を足した → 前の文も作り直す
 SUBJ = {
     "video": ["{name}さんへ、ショート動画のご相談", "{name}さんへ（高校生からのショート動画のご相談）", "ショート動画のご相談です（{name}さんへ）"],
     "web": ["{name}さんへ、サイトの見本のご相談", "{name}さんのサイトについてのご相談です", "{name}さんへ（高校生からのサイトのご相談）"],
@@ -109,7 +135,8 @@ def build(lead, prof, web_pts, video_pts, salt=""):
         return None
     key = lead["dedup_key"] + salt  # salt：レビューに落ちた時に別の言い回しで作り直す
     name = _name(lead["company_name"])
-    hook = HOOK.get(lead.get("industry") or "", "お店の雰囲気")
+    p = prof or {}
+    hook = pick_hook(lead.get("industry") or "", " ".join([lead.get("company_name") or "", p.get("title") or "", p.get("desc") or "", p.get("phrase_src") or ""]))
     town = lead.get("town") or ""
     f = dict(name=name, phrase=phrase, town=town, hook=hook, what=WHAT[service], unit=UNIT[service])
     why_opts = WHY

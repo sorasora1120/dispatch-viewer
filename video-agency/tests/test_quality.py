@@ -63,7 +63,7 @@ class Flow(unittest.TestCase):
             os.unlink(path)
 
     def test_check_verdict_not_sent(self):
-        r = lead_row(self.con, generated_message=json.dumps({"version": 9, "facts": {"phrase": "毎朝焼きたてのパンを届けます"},
+        r = lead_row(self.con, generated_message=json.dumps({"version": 10, "facts": {"phrase": "毎朝焼きたてのパンを届けます"},
                                                              "qa": {"verdict": "check"}}))
         quality.human_decisions = lambda p=None: {quality.review_id(dict(r)): ("ok", "")}
         self.assertIn("品質判定", compliance.can_send(self.con, r, CFG, 0, 10)[1])
@@ -86,3 +86,31 @@ class PageText(unittest.TestCase):
         self.assertIn("本文", t)
         self.assertNotIn("<p>", t)
         self.assertNotIn("var a", t)
+
+
+class HumanFound(unittest.TestCase):
+    """12/15 人が12通を読んで見つけた問題を、決まりで止める。"""
+
+    def test_hook_follows_page(self):
+        from agency import messages_ja
+        self.assertEqual(messages_ja.pick_hook("Clothing", "牛革キーケースなどの小物も全て国産"), "商品を手元で見せるところ")
+        self.assertEqual(messages_ja.pick_hook("Gym", "アルゼンチンタンゴ入門をレッスン"), "レッスンの雰囲気")
+        self.assertEqual(messages_ja.pick_hook("Gym", "パーソナルトレーニングジム"), "トレーニングの様子")
+
+    def test_chinese_name_fails(self):
+        self.assertFalse(quality.name_ok("宝石广场 手表维修中心 涩谷"))
+        self.assertTrue(quality.name_ok("宝石広場 渋谷店"))
+
+    def test_wrong_hook_fails(self):
+        msg = {"email": "服のコーディネートを動画にしたら。実績はほとんどありません。1本、無料で。合わなければそれで終わりで大丈夫です。",
+               "facts": {"phrase": "牛革キーケースなどの小物も全て国産にこだわって販売しています"}}
+        lead = {"company_name": "T-BOARD", "industry": "Clothing"}
+        prof = {"phrase_src": "牛革キーケースなどの小物も全て国産にこだわって販売しています"}
+        g = quality.grade(msg, lead, prof)
+        self.assertEqual(g["verdict"], "fail")
+        self.assertFalse(g["checks"]["hook"])
+
+    def test_call_to_action_quote_is_weak(self):
+        from agency import profile
+        self.assertFalse(profile.phrase_ok("美容室を渋谷でお探しでしたらL.DORADOへお越しください"))
+        self.assertFalse(profile.phrase_ok("インストラクターを目指す方へ"))
