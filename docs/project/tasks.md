@@ -24,3 +24,6 @@
 ## まだ作っていない
 - [ ] Discord の Bot の受け口（署名の確かめ）
 - [ ] video-agency が START / RETRY を受け取る所
+- [ ] Sora：合格5通を読んで human_review.txt に「review_id ok」（送るのはその後・PAUSED を外すのも Sora の OK で）
+- [ ] video-agency-jp が 12/14 23:54Z に手動で止められた理由を Sora に確かめる（戻すかどうか）
+- [ ] 独立レビュー（independent-critic）で品質判定 quality.py を見てもらう（まだ）

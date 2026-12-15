@@ -296,3 +296,4 @@
   - CRM v2 を本番に（0件を確認・関数を backup-20261214-before-v2.sql に保存・rollback-v2.sql で戻せることをローカルで確認・入れたあと関数の中身がテストと同じ）
   - video-agency：ワークフローに CRM_MODE_LOCK=dry-run（Secret に何を書いても live にならない）。crm-inventory に dry-run の件数を足した
   - メール v4：約500 → 330〜410文字。確認の実行で本物の v4 が49通、1通に住所の引用・12通読むと理由にならない引用が多い → 4回直して v8（v7 は12通中9通が良い）、送る直前にも止める。見本10通（架空）docs/project/email-samples-v4.md。送るのは v4 だけ。PAUSED はそのまま（Sora が本物の文を見るまで送らない）
+- 12/15 営業メール12通の検証：合格5・要確認2・不合格5（docs/project/email-quality-review.md）。照合のバグ（meta の文を消していた）を直し、店名の表記・お店に合わない言い方・案内の文・途中で切れた引用を決まりに。テスト77個 OK。送信は止めたまま。
