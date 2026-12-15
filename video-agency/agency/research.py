@@ -116,7 +116,7 @@ def personalize(con, fetch, limit=60, budget_s=600, browser=None, browser_max=10
     元の generated_message（SNS 用の open/offer）は残して、email・subject を v3 で上書きする。
     fetch(url) は html か (html, 最後の URL)。読めなかったお店は3回でやめる（同じお店で毎晩の枠を埋めない）。"""
     import time
-    from . import profile, messages_ja, review
+    from . import profile, messages_ja, review, quality
     prev = [r[0] for r in con.execute("SELECT body FROM sends WHERE IFNULL(body,'')!=''")]
     rows = [r for r in con.execute("""SELECT * FROM leads WHERE country='JP' AND contact_permission_status='published_verified'
                           AND sending_status='not_sent' AND opt_out_status=0
@@ -146,19 +146,36 @@ def personalize(con, fetch, limit=60, budget_s=600, browser=None, browser_max=10
             prof["unsure_tech"] = True
         con.execute("UPDATE leads SET profile=? WHERE id=?", (json.dumps(prof, ensure_ascii=False), r["id"]))
         msg, why = None, ["個別の文を作れる情報がサイトになかった"]
-        for salt in ("", "#2", "#3"):
-            m = messages_ja.build(lead, prof, profile.web_points(prof), profile.video_points(prof), salt=salt)
-            if not m:
-                break
-            ok, why = review.check(m, lead, prof, prev)
-            if ok:
-                msg = m
-                break
+        fit, fit_why = quality.industry_fit(lead, prof)
+        if fit == "ng":  # 業種が営業先に合わない → 文を作らない（差し戻し）
+            why = ["業種が合わない：" + fit_why]
+        else:
+            for salt in ("", "#2", "#3"):  # 落ちたら言い回しを変えて作り直す（自動の差し戻し・3回まで）
+                m = messages_ja.build(lead, prof, profile.web_points(prof), profile.video_points(prof), salt=salt)
+                if not m:
+                    break
+                ok, why = review.check(m, lead, prof, prev)
+                if ok:
+                    qa = quality.grade(m, lead, prof)
+                    if qa["verdict"] == "fail":
+                        ok, why = False, qa["reasons"]
+                        continue
+                    m["qa"] = qa
+                    msg = m
+                    break
         if msg:
             try:
                 base = json.loads(r["generated_message"] or "{}") or {}
             except Exception:
                 base = {}
+            if base.get("email"):  # 直す前の文を残す（前後の比較用）
+                msg["previous"] = {"version": base.get("version"), "subject": base.get("subject"), "email": base.get("email"),
+                                   "phrase": (base.get("facts") or {}).get("phrase")}
+            msg["review_id"] = quality.review_id(lead)
+            msg["human"] = {"status": "pending"}  # 人の最終確認（human_review.txt に ok と書くまで送らない）
+            msg["facts"]["source_url"] = prof.get("url")
+            msg["facts"]["source_text"] = (prof.get("phrase_src") or "")[:400]
+            base.pop("previous", None)
             base.update(msg)
             con.execute("UPDATE leads SET generated_message=? WHERE id=?", (json.dumps(base, ensure_ascii=False), r["id"]))
             db.log(con, r["id"], "personalized", msg["service"])

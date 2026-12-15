@@ -107,6 +107,14 @@ def can_send(con, lead, cfg, sent_today, cap):
     ph = ((json.loads(lead["generated_message"]) or {}).get("facts") or {}).get("phrase") or ""
     if not ph or not phrase_ok(ph):
         return False, "引用に連絡先・住所などが入っている"
+    gm = json.loads(lead["generated_message"]) or {}
+    qa = gm.get("qa") or {}
+    if qa.get("verdict") != "pass":  # 2026-12-15〜 品質判定が pass のものだけ
+        return False, "品質判定が合格でない（" + (qa.get("verdict") or "未判定") + "）"
+    from . import quality
+    dec = quality.human_decisions().get(gm.get("review_id") or quality.review_id(lead))
+    if not dec or dec[0] != "ok":  # 人の最終確認（human_review.txt）で ok のものだけ
+        return False, "人の最終確認がまだ" if not dec else "人の確認で NG"
     if sent_today >= cap:
         return False, "今日の上限"
     return True, ""

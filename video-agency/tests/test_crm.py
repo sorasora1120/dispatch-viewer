@@ -1,4 +1,5 @@
 """共通 CRM（crm.py）のテスト。Supabase の関数の動きをまねた FakeCRM を使う（本物には送らない）。"""
+import _approve; _approve.approve_all()  # noqa: E702
 import os, sys, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

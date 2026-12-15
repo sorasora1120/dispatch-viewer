@@ -1,3 +1,4 @@
+import _approve; _approve.approve_all()  # noqa: E702
 import os, sys, unittest
 from datetime import datetime, timezone, timedelta
 
@@ -12,7 +13,7 @@ class Follow(unittest.TestCase):
         self.con = db.connect(":memory:")
         research.import_leads(self.con, [jp("A", "a@shop.example"), jp("B", "b@shop.example"), jp("C", "c@shop.example")], sources.jp_to_lead)
         research.run_daily(self.con, country="JP")
-        research.make_messages(self.con, country="JP"); self.con.execute("""UPDATE leads SET generated_message=json_set(generated_message, '$.version', 8, '$.facts', json('{"phrase": "毎朝焼きたてのパンを届けます"}')) WHERE generated_message IS NOT NULL""")
+        research.make_messages(self.con, country="JP"); self.con.execute("""UPDATE leads SET generated_message=json_set(generated_message, '$.version', 9, '$.facts', json('{"phrase": "毎朝焼きたてのパンを届けます"}'), '$.qa', json('{"verdict": "pass"}')) WHERE generated_message IS NOT NULL""")
         research.verify_emails(self.con, lambda u: "a@shop.example b@shop.example c@shop.example")
         self.smtp = FakeSMTP()
         self.day0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
