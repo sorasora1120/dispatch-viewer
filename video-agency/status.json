@@ -3,25 +3,25 @@
   "researched": 120,
   "duplicates": 1800,
   "excluded": 0,
-  "web_fit": 18,
-  "video_fit": 102,
-  "verified": 14,
-  "personalized": 34,
-  "personal_web": 4,
-  "personal_video": 30,
-  "review_failed": 18,
-  "no_facts": 8,
+  "web_fit": 32,
+  "video_fit": 88,
+  "verified": 18,
+  "personalized": 9,
+  "personal_web": 2,
+  "personal_video": 7,
+  "review_failed": 5,
+  "no_facts": 28,
   "sent": 0,
   "opt_out": 0,
   "reply_rate": 0.0,
   "interest_rate": 0.0
  },
- "updated": "2026-12-16 02:36",
+ "updated": "2026-12-17 07:05",
  "leads": 13401,
- "researched": 1120,
- "verified": 163,
+ "researched": 1240,
+ "verified": 181,
  "sent_total": 10,
- "waiting": 152,
+ "waiting": 170,
  "replies": 0,
  "interested": 0,
  "opt_out": 0,
@@ -34,13 +34,13 @@
   "errors": 0,
   "stopped": "一時停止中（video-agency/PAUSED）：2026-12-14 営業先の選び方を直すため一時停止（Sora 承認）。決まりを確かめたら、このファイルを消すと再開",
   "blocked": {
-   "送信許可が確かめられていない（unverified）": 752,
-   "日本のメールの相手ではない": 109,
-   "人の最終確認がまだ": 22,
-   "送信許可が確かめられていない（refused）": 10,
-   "個別の文がまだ（レビュー前）": 118,
-   "品質判定が合格でない（check）": 12,
-   "送信許可が確かめられていない（published_address）": 61
+   "送信許可が確かめられていない（unverified）": 832,
+   "日本のメールの相手ではない": 140,
+   "人の最終確認がまだ": 28,
+   "送信許可が確かめられていない（refused）": 12,
+   "個別の文がまだ（レビュー前）": 127,
+   "品質判定が合格でない（check）": 15,
+   "送信許可が確かめられていない（published_address）": 50
   },
   "clips": {
    "made": 0,
@@ -49,11 +49,6 @@
   }
  },
  "days": [
-  {
-   "d": "2026-12-02",
-   "sent": 0,
-   "reply": 0
-  },
   {
    "d": "2026-12-03",
    "sent": 0,
@@ -116,6 +111,11 @@
   },
   {
    "d": "2026-12-15",
+   "sent": 0,
+   "reply": 0
+  },
+  {
+   "d": "2026-12-16",
    "sent": 0,
    "reply": 0
   }
