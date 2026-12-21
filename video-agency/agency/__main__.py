@@ -50,6 +50,17 @@ def main(argv):
                 shops = sources.load_jp(area)
                 dups += len(shops) - len({sources.jp_to_lead(x, area)["dedup_key"] for x in shops})  # データの中の同じお店
                 print("import", area, research.import_leads(con, shops, lambda x, a=area: sources.jp_to_lead(x, a)))
+        ca_path = os.path.join(HERE, "data", "ca_windsor.json")
+        if os.path.exists(ca_path):  # 2026-12-21〜 Windsor のお店（公開メールがあるものだけ）
+            print("import CA", research.import_leads(con, sources.load_ca(), sources.ca_to_lead))
+            for x in sources.load_ca():  # 前にメールなしで入っていたお店にもメールを付ける
+                lead = sources.ca_to_lead(x)
+                con.execute("""UPDATE leads SET contact_email=?, contact_permission_status='published_ca', permission_source=?
+                               WHERE dedup_key=? AND country='CA' AND IFNULL(contact_email,'')=''""",
+                            (lead["contact_email"], lead["permission_source"], lead["dedup_key"]))
+            con.commit()
+            print("researched CA:", len(research.run_daily(con, limit=50, country="CA")))
+            print("messages CA:", len(research.make_messages(con, limit=50, country="CA")))
         print("researched:", len(research.run_daily(con, limit=research.JP_DAILY, country="JP")))
         print("messages:", len(research.make_messages(con, limit=research.JP_DAILY, country="JP")))
         print("verified:", research.verify_emails(con, research.http_fetch, limit=100, browser=research.browser_fetch))
@@ -109,9 +120,13 @@ def main(argv):
                 con.commit()
             except Exception as e:  # 確かめられない時は送らない
                 crm_stop = f"共通 CRM につながらない（{type(e).__name__}）"
+        if os.path.exists(os.path.join(HERE, "CA_SEND")):  # このファイルがある間は Windsor にも送る（12/21 Sora「早く送って」）
+            cfg = dict(cfg, CA_SEND="1")
         if login_error or paused or crm_stop:
             cfg = dict(cfg, AGENCY_SEND="")
         res = sender.run(con, cfg, crm_blocked=crm_blocked)
+        if not res.get("stopped"):
+            res["ca"] = sender.run_ca(con, cfg, crm_blocked=crm_blocked)  # Windsor（CA_SEND=1 の時だけ送る）
         res["crm"] = crm_note
         res["duplicates"] = dups
         if paused:

@@ -56,6 +56,18 @@ OFFER = [
 ]
 STOP_SMS = "Reply STOP and I won't text again."
 
+# ---- メール（2026-12-21〜 Windsor のお店が公開しているメールに。12/24 に日本に帰るので「Windsor にいる」とは書かない）----
+SUBJ_EN = ["Quick question about {name}", "Short videos for {name}?", "Hi from a student who studied in Windsor"]
+INTRO_MAIL = [
+    "I'm Sora, a student who's been studying in Windsor this year, and I edit short videos for small businesses as practice.",
+    "My name's Sora. I've been an exchange student in Windsor this year and I'm getting into editing short videos for local shops.",
+]
+WHY_MAIL = [
+    "I came across {name} while looking at {town} businesses on Facebook.",
+    "I found your Facebook page while checking out places around {town}.",
+]
+CLOSE_MAIL = ["No pressure at all, even a one-line reply would help me a lot.", "Totally fine if you're busy, a quick reply is plenty."]
+
 # ---- 日本語（2026-12-13〜 日本のお店。メールで送る）----
 HOOK_JA = {
     "Restaurant": ["料理ができあがるまでの短い動画", "盛り付けのアップの動画", "厨房の裏側の動画"],
@@ -149,4 +161,10 @@ def generate(lead):
     opener = " ".join(p.format(**f) for p in parts)
     offer = _pick(OFFER, key, "o").format(**f)
     sms = opener + " " + STOP_SMS
-    return {"open": opener, "offer": offer, "sms": sms, "flags": ai_flags(opener) + ai_flags(offer)}
+    subject = _pick(SUBJ_EN, key, "se").format(**f)
+    email = "\n\n".join([_pick(GREET, key, "g").format(**f),
+                          _pick(INTRO_MAIL, key, "im") + " " + _pick(WHY_MAIL, key, "wm").format(**f),
+                          _pick(ASK, key, "a").format(**f).replace(" lol", ""),
+                          _pick(CLOSE_MAIL, key, "cm"), "Thanks,\nSora"])
+    return {"open": opener, "offer": offer, "sms": sms, "subject": subject, "email": email,
+            "flags": ai_flags(opener) + ai_flags(offer) + ai_flags(subject + " " + email)}

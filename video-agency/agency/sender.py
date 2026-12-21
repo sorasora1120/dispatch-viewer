@@ -16,7 +16,7 @@ def config(env=None):
     """設定。GitHub の Secret「AGENCY_CONFIG」1つに「名前=値」を1行ずつ書けば全部入る（12/13「めんどい」→ 1つにまとめた）。
     SENDER_EMAIL は書かなければ GMAIL_USER、1日の上限は書かなければ 10。"""
     env = os.environ if env is None else env
-    keys = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "SENDER_NAME", "SENDER_ADDRESS", "SENDER_EMAIL", "AGENCY_SEND", "AGENCY_DAILY_CAP", "DISCORD_WEBHOOK", "CRM_TOKEN", "CRM_MODE")
+    keys = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "SENDER_NAME", "SENDER_ADDRESS", "SENDER_EMAIL", "AGENCY_SEND", "AGENCY_DAILY_CAP", "DISCORD_WEBHOOK", "CRM_TOKEN", "CRM_MODE", "CA_SEND", "CA_DAILY_CAP")
     cfg = {k: env.get(k, "") for k in keys}
     for line in (env.get("AGENCY_CONFIG") or "").splitlines():
         line = line.replace("＝", "=")
@@ -122,6 +122,69 @@ def run(con, cfg=None, smtp_factory=None, now=None, crm_blocked=None):
             errors = 0
             time.sleep(0 if smtp_factory else 20)  # 一気に送らない
         except Exception as e:  # 認証切れ・送信エラー → 3回続いたら止める
+            errors += 1
+            result["errors"] += 1
+            db.log(con, r["id"], "send_error", type(e).__name__)
+            con.commit()
+            if errors >= MAX_ERRORS or isinstance(e, smtplib.SMTPAuthenticationError):
+                result["stopped"] = f"送信エラーが続いたので止めた（{type(e).__name__}）"
+                break
+    if smtp:
+        try: smtp.quit()
+        except Exception: pass
+    return result
+
+
+def build_ca(lead, cfg):
+    m = json.loads(lead["generated_message"])
+    msg = MIMEText(m["email"] + compliance.footer_en(cfg), "plain", "utf-8")
+    msg["Subject"] = m["subject"]
+    msg["From"] = formataddr(("Sora", cfg["GMAIL_USER"] or cfg["SENDER_EMAIL"]))
+    msg["To"] = lead["contact_email"]
+    msg["Reply-To"] = cfg["SENDER_EMAIL"]
+    msg["Message-ID"] = make_msgid()
+    return msg
+
+
+def run_ca(con, cfg=None, smtp_factory=None, now=None, crm_blocked=None):
+    """カナダ（Windsor）のお店に最初の1通だけ。CA_SEND=1 の時だけ送る（ない時は数えるだけ）。もう一度・自動の返事はしない。
+    1日の上限は CA_DAILY_CAP（なければ10）。日本の上限とは別に数える。"""
+    cfg = cfg or config()
+    live = cfg.get("CA_SEND") == "1" and cfg.get("AGENCY_SEND") != ""
+    cap = int(cfg["CA_DAILY_CAP"]) if (cfg.get("CA_DAILY_CAP") or "").isdigit() else 10
+    day = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
+    sent_today = con.execute("""SELECT COUNT(*) FROM events e JOIN leads l ON l.id=e.lead_id
+                                WHERE l.country='CA' AND e.kind='sent' AND substr(e.at,1,10)=?""", (day,)).fetchone()[0]
+    rows = con.execute("""SELECT * FROM leads WHERE country='CA' AND contact_email != '' AND generated_message IS NOT NULL
+                          AND sending_status='not_sent' ORDER BY priority_score DESC""").fetchall()
+    result = {"sent": 0, "would_send": 0, "blocked": {}, "errors": 0, "cap": cap, "live": live}
+    smtp, errors, crm_blocked = None, 0, crm_blocked or {}
+    for r in rows:
+        if r["dedup_key"] in crm_blocked:
+            why = crm_blocked[r["dedup_key"]]
+            result["blocked"][why] = result["blocked"].get(why, 0) + 1
+            continue
+        ok, why = compliance.can_send_ca(con, r, cfg, sent_today + result["sent"] + result["would_send"], cap)
+        if not ok:
+            result["blocked"][why] = result["blocked"].get(why, 0) + 1
+            continue
+        if not live:
+            result["would_send"] += 1
+            continue
+        try:
+            if smtp is None:
+                smtp = (smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())))()
+                smtp.login(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
+            m = build_ca(r, cfg)
+            refused = smtp.send_message(m)
+            db.record_send(con, r, "first", m, refused)
+            con.execute("UPDATE leads SET sending_status='sent', last_contact_date=? WHERE id=?", (day, r["id"]))
+            db.log(con, r["id"], "sent", r["contact_email"])
+            con.commit()
+            result["sent"] += 1
+            errors = 0
+            time.sleep(0 if smtp_factory else 20)
+        except Exception as e:
             errors += 1
             result["errors"] += 1
             db.log(con, r["id"], "send_error", type(e).__name__)

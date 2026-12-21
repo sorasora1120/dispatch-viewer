@@ -89,11 +89,11 @@ def plan(con, now=None, skip=()):
     """今日送るもの：[(lead, kind, subject, body)]。興味ありへの返事が先。"""
     now = now or datetime.now(timezone.utc)
     out = []
-    for r in con.execute("SELECT * FROM leads WHERE sending_status='sent' AND reply_status='interested'").fetchall():
+    for r in con.execute("SELECT * FROM leads WHERE country='JP' AND sending_status='sent' AND reply_status='interested'").fetchall():
         if r["dedup_key"] not in skip and not _blocked(con, r) and not _done(con, r["id"], "auto_reply"):
             out.append((r, "auto_reply", "Re: " + _subject(r), (INTERESTED_WEB if _service(r) == "web" else INTERESTED).format(name=r["company_name"])))
     limit = (now - timedelta(days=FOLLOW_DAYS)).strftime("%Y-%m-%d")
-    for r in con.execute("""SELECT * FROM leads WHERE sending_status='sent' AND reply_status='none'
+    for r in con.execute("""SELECT * FROM leads WHERE country='JP' AND sending_status='sent' AND reply_status='none'
                             AND last_contact_date IS NOT NULL AND last_contact_date <= ?""", (limit,)).fetchall():
         if r["dedup_key"] not in skip and not _blocked(con, r) and not _done(con, r["id"], "followup"):
             out.append((r, "followup", "Re: " + _subject(r), (FOLLOW_WEB if _service(r) == "web" else FOLLOW).format(name=r["company_name"])))

@@ -34,7 +34,7 @@ def shop_to_lead(x):
         "industry": CATMAP.get(x["c"], x["c"]),
         "website": "",  # 自分のサイトがないお店だけのデータ
         "social_media_url": " ".join(social),
-        "contact_email": "",  # Overture にメールはない。勝手に探して集めない
+        "contact_email": "",  # メールは ca_to_lead（お店が自分で公開したものだけ）
         "country": "CA",
         "language": "en",
         "lead_source": "overture_maps (shops.html)",
@@ -43,6 +43,18 @@ def shop_to_lead(x):
         "town": x.get("t", ""),
         "raw": json.dumps(x, ensure_ascii=False),
     }
+
+
+def ca_to_lead(x):
+    """Windsor のお店＋お店が Facebook ページなどで公開しているメール（source_ca.py が付けた em）。"""
+    lead = shop_to_lead(x)
+    lead.update(contact_email=x["em"], contact_permission_status="published_ca",
+                permission_source="Overture Maps（Meta：お店の Facebook ページの連絡先）", lead_source="overture_maps (ca_windsor.json)")
+    return lead
+
+
+def load_ca():
+    return json.load(open(os.path.join(ROOT, "video-agency", "data", "ca_windsor.json"), encoding="utf-8"))
 
 
 # ---- 日本（2026-12-13〜「カナダではなく日本で」）----

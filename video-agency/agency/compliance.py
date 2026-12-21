@@ -127,3 +127,42 @@ def footer(cfg):
             f"住所：{cfg['SENDER_ADDRESS']}\n"
             f"連絡先：{cfg['SENDER_EMAIL']}\n"
             "今後このようなメールが不要な場合は、このメールに「不要」とご返信ください。以後お送りしません。")
+
+
+# ---- カナダ（CASL。2026-12-21〜 Windsor のお店）----
+# 送っていいのは、ぜんぶ満たす時だけ：
+#   - お店が自分で公開したアドレス（source_ca.py：出どころが Meta＝お店の Facebook ページの連絡先などで、電話番号でお店と結びついたもの）
+#     → 仕事用に目立つ形で公開され、内容がその仕事に関係する時の「みなし同意」（CASL s.10(9)(b)）。内容はお店の動画の話だけ
+#   - 配信停止していない・同じアドレスに送ったことがない・名前・住所・メールと配信停止の方法が入る（s.6(2)）
+#   - CA_SEND=1（日本とは別のスイッチ）・カナダの1日の上限以内
+
+
+def footer_en(cfg):
+    """CASL の表示（送信者の名前・郵便の住所・連絡先・配信停止の方法。停止は60日以上受け付け、すぐ止める）。"""
+    return ("\n\n--\n"
+            f"Sent by {cfg['SENDER_NAME']}\n"
+            f"Mailing address: {cfg['SENDER_ADDRESS']}\n"
+            f"Email: {cfg['SENDER_EMAIL']}\n"
+            "Don't want emails like this? Reply \"unsubscribe\" and I'll never email you again.")
+
+
+def can_send_ca(con, lead, cfg, sent_today, cap):
+    if not sender_ok(cfg):
+        return False, "送信者の名前・住所・メールが設定されていない"
+    if lead["country"] != "CA" or not lead["contact_email"]:
+        return False, "カナダのメールの相手ではない"
+    if lead["contact_permission_status"] != "published_ca":
+        return False, "公開されたアドレスか確かめられていない"
+    if lead["opt_out_status"]:
+        return False, "配信停止"
+    if con.execute("SELECT 1 FROM opt_outs WHERE key IN (?, ?)", (lead["dedup_key"], "email:" + lead["contact_email"])).fetchone():
+        return False, "配信停止リスト"
+    if con.execute("SELECT 1 FROM leads l JOIN events e ON e.lead_id = l.id WHERE e.kind = 'sent' AND l.contact_email = ?",
+                   (lead["contact_email"],)).fetchone():
+        return False, "このアドレスには送ったことがある"
+    gm = json.loads(lead["generated_message"] or "{}")
+    if not gm.get("email") or not gm.get("subject"):
+        return False, "文がない"
+    if sent_today >= cap:
+        return False, "今日の上限"
+    return True, ""

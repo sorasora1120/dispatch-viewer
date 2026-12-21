@@ -32,6 +32,12 @@ DB は `data/agency.db`（git に入れない。Phase 5 で Actions から動か
 - レポートは自分のメールに届く（興味ありのお店＝商談候補は Sora が返事する。値段・契約は Sora）
 - 設定：GitHub の Secret「AGENCY_CONFIG」1つに GMAIL_USER=・GMAIL_APP_PASSWORD=・SENDER_NAME=・SENDER_ADDRESS= を1行ずつ（SENDER_EMAIL は Gmail と同じ、上限は10。送り始める時に AGENCY_SEND=1 の行を足す）
 
+## Windsor（カナダ）へのメール（2026-12-21〜 Sora「早く送って」）
+- お店：shops.html のお店のうち、Overture で出どころが Meta（お店の Facebook ページの連絡先）か Uberall のメールが、電話番号で結びつくもの（`python3 -m agency.source_ca` → data/ca_windsor.json、git に入れない）。276店。別のお店にも同じアドレスがあれば使わない
+- CASL：仕事用に公開されたアドレスに、その仕事に関係する内容（お店の動画の話）だけ＝みなし同意。名前・郵便の住所・メール・「unsubscribe と返信で止める」を必ず入れる。英語の断り（not interested・no thanks・unsubscribe・stop）は即停止
+- 送る：最初の1通だけ（売り込まない質問）。日本語のもう一度・自動の返事は送らない。1日10通（CA_DAILY_CAP で変えられる）。`video-agency/CA_SEND` があるときだけ送る（消せば止まる）。日本の夜の実行（video-agency-jp）の中で一緒に動く
+- 「Windsor にいる学生」とは書かない（12/24 に日本に帰るため）
+
 ## これから（仕様書の順）
 - Phase 3：メール。カナダは CASL（日本の特定電子メール法ではない）。公開されたアドレス＋仕事に関係する内容などの例外か、同意の記録がある相手だけ
 - Phase 4：Meta / X の公式 API。新規の営業 DM は送れない（相手から来た会話の返事だけ）。Meta のアプリ審査・ビジネス認証が必要
