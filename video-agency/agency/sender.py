@@ -59,6 +59,9 @@ def build(lead, cfg):
     return msg
 
 
+FOLLOWUP_PAUSED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "FOLLOWUP_PAUSED")
+
+
 def run(con, cfg=None, smtp_factory=None, now=None, crm_blocked=None):
     cfg = cfg or config()
     live = cfg.get("AGENCY_SEND") == "1"
@@ -71,11 +74,16 @@ def run(con, cfg=None, smtp_factory=None, now=None, crm_blocked=None):
     smtp, errors = None, 0
     # 興味ありへの返事と、7日たった1回だけのもう一度（新しいお店より先）
     from . import followup
+    # 12/21 返事・もう一度の文は Sora がまだ読んでいない → このファイルがある間は送らない（新しいお店の ok 済みの文だけ送る）
+    fu_paused = os.path.exists(FOLLOWUP_PAUSED)
+    result.update({"auto_reply": 0, "followup": 0})
     try:
-        if live and compliance.sender_ok(cfg) and followup.plan(con, now, crm_blocked or {}):
+        if fu_paused:
+            result["followup_paused"] = len(followup.plan(con, now, crm_blocked or {}))
+        elif live and compliance.sender_ok(cfg) and followup.plan(con, now, crm_blocked or {}):
             smtp = (smtp_factory or (lambda: smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context())))()
             smtp.login(cfg["GMAIL_USER"], cfg["GMAIL_APP_PASSWORD"])
-        if compliance.sender_ok(cfg):
+        if compliance.sender_ok(cfg) and not fu_paused:
             fu = followup.run(con, cfg, smtp, live, cap - sent_today, now, crm_blocked or {})
             result.update(fu)
             sent_today += fu["auto_reply"] + fu["followup"]

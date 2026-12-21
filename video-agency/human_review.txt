@@ -3,3 +3,8 @@
 50cf230006 ng 12/15 Claude 確認：店名が中国語の簡体字・時計と宝石のお店に「服」の文（宝石广场）
 bd76cafc36 ng 12/15 Claude 確認：引用が「お探しでしたら…お越しください」の案内文（L. Dorado）
 6d49a5571b ng 12/15 Claude 確認：引用が見出し・名前の途中から（ヨギー）
+e26fc3ee11 ok 12/21 Sora が文を読んで「はやくおくれや」（Higher）
+2e44365bd3 ok 12/21 Sora（DEED）
+6414b150e6 ok 12/21 Sora（Refinas）
+d283aed52f ok 12/21 Sora（ainaHAIR）
+879f0323af ok 12/21 Sora（espoir）

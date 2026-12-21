@@ -10,6 +10,9 @@ from agency import db, followup, mailbox, research, sender, sources  # noqa: E40
 
 class Follow(unittest.TestCase):
     def setUp(self):
+        self._fp = sender.FOLLOWUP_PAUSED
+        sender.FOLLOWUP_PAUSED = "/nonexistent/FOLLOWUP_PAUSED"
+        self.addCleanup(setattr, sender, "FOLLOWUP_PAUSED", self._fp)
         self.con = db.connect(":memory:")
         research.import_leads(self.con, [jp("A", "a@shop.example"), jp("B", "b@shop.example"), jp("C", "c@shop.example")], sources.jp_to_lead)
         research.run_daily(self.con, country="JP")
@@ -33,6 +36,15 @@ class Follow(unittest.TestCase):
         self.assertEqual((r["auto_reply"], r["followup"]), (0, 0))
         self.assertEqual(len(self.smtp.sent), 5)
 
+    def test_paused_file_stops_followup_but_not_new(self):
+        sender.FOLLOWUP_PAUSED = self._fp  # 本物のファイル（ある）
+        self.con.execute("UPDATE leads SET reply_status='interested' WHERE company_name='A'"); self.con.commit()
+        n = len(self.smtp.sent)
+        r = sender.run(self.con, dict(CFG, AGENCY_DAILY_CAP="9"), smtp_factory=lambda: self.smtp, now=self.day0 + timedelta(days=8))
+        self.assertEqual((r["auto_reply"], r["followup"]), (0, 0))
+        self.assertEqual(r["followup_paused"], 3)  # A への返事と B・C のもう一度が止まった
+        self.assertEqual(len(self.smtp.sent), n)
+
     def test_cap_ramp(self):
         cfg = dict(CFG, AGENCY_DAILY_CAP="")
         self.con.execute("UPDATE events SET at='2026-12-01 00:00:00' WHERE kind='sent'")
@@ -48,3 +60,10 @@ class Follow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FollowupPausedFile(unittest.TestCase):
+    def test_file_exists_until_sora_reads(self):
+        import os
+        from agency import sender
+        self.assertTrue(os.path.exists(sender.FOLLOWUP_PAUSED))  # 12/21 Sora が返事・もう一度の文を読むまで
