@@ -3,25 +3,25 @@
   "researched": 120,
   "duplicates": 1800,
   "excluded": 0,
-  "web_fit": 30,
-  "video_fit": 90,
-  "verified": 4,
-  "personalized": 1,
+  "web_fit": 17,
+  "video_fit": 103,
+  "verified": 15,
+  "personalized": 6,
   "personal_web": 0,
-  "personal_video": 1,
-  "review_failed": 0,
-  "no_facts": 3,
+  "personal_video": 6,
+  "review_failed": 2,
+  "no_facts": 7,
   "sent": 10,
   "opt_out": 0,
-  "reply_rate": 1.3,
+  "reply_rate": 1.2,
   "interest_rate": 0.0
  },
- "updated": "2026-12-27 03:29",
+ "updated": "2026-12-28 04:02",
  "leads": 13401,
- "researched": 2680,
- "verified": 313,
- "sent_total": 75,
- "waiting": 297,
+ "researched": 2800,
+ "verified": 328,
+ "sent_total": 85,
+ "waiting": 312,
  "replies": 1,
  "interested": 0,
  "opt_out": 0,
@@ -30,17 +30,17 @@
  "reels": 0,
  "today": {
   "sent": 0,
-  "cap": 15,
+  "cap": 20,
   "errors": 0,
   "stopped": "",
   "blocked": {
-   "送信許可が確かめられていない（unverified）": 1871,
-   "日本のメールの相手ではない": 298,
+   "送信許可が確かめられていない（unverified）": 1935,
+   "日本のメールの相手ではない": 330,
    "送信許可が確かめられていない（refused）": 17,
-   "個別の文がまだ（レビュー前）": 209,
+   "個別の文がまだ（レビュー前）": 218,
    "品質判定が合格でない（check）": 32,
-   "人の最終確認がまだ": 56,
-   "送信許可が確かめられていない（published_address）": 156
+   "人の最終確認がまだ": 62,
+   "送信許可が確かめられていない（published_address）": 165
   },
   "clips": {
    "made": 0,
@@ -49,11 +49,6 @@
   }
  },
  "days": [
-  {
-   "d": "2026-12-13",
-   "sent": 10,
-   "reply": 0
-  },
   {
    "d": "2026-12-14",
    "sent": 0,
@@ -116,6 +111,11 @@
   },
   {
    "d": "2026-12-26",
+   "sent": 10,
+   "reply": 1
+  },
+  {
+   "d": "2026-12-27",
    "sent": 10,
    "reply": 1
   }
