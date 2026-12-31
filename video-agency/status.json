@@ -1,27 +1,27 @@
 {
  "funnel": {
-  "researched": 0,
+  "researched": 120,
   "duplicates": 1800,
   "excluded": 0,
-  "web_fit": 0,
-  "video_fit": 0,
-  "verified": 0,
+  "web_fit": 32,
+  "video_fit": 88,
+  "verified": 4,
   "personalized": 2,
   "personal_web": 1,
   "personal_video": 1,
-  "review_failed": 1,
-  "no_facts": 6,
+  "review_failed": 4,
+  "no_facts": 7,
   "sent": 10,
   "opt_out": 0,
   "reply_rate": 1.0,
   "interest_rate": 0.0
  },
- "updated": "2026-12-31 09:08",
+ "updated": "2027-01-01 05:41",
  "leads": 13401,
- "researched": 3160,
- "verified": 371,
+ "researched": 3280,
+ "verified": 375,
  "sent_total": 105,
- "waiting": 355,
+ "waiting": 359,
  "replies": 1,
  "interested": 0,
  "opt_out": 0,
@@ -34,10 +34,10 @@
   "errors": 0,
   "stopped": "",
   "blocked": {
-   "送信許可が確かめられていない（unverified）": 2132,
-   "日本のメールの相手ではない": 600,
+   "送信許可が確かめられていない（unverified）": 2143,
+   "日本のメールの相手ではない": 705,
    "送信許可が確かめられていない（refused）": 32,
-   "個別の文がまだ（レビュー前）": 254,
+   "個別の文がまだ（レビュー前）": 258,
    "品質判定が合格でない（check）": 39,
    "人の最終確認がまだ": 62
   },
@@ -116,7 +116,7 @@
   {
    "d": "2026-12-31",
    "sent": 10,
-   "reply": 1
+   "reply": 2
   }
  ],
  "hot": [],
