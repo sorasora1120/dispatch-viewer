@@ -3,24 +3,24 @@
   "researched": 120,
   "duplicates": 1800,
   "excluded": 0,
-  "web_fit": 32,
-  "video_fit": 88,
-  "verified": 4,
-  "personalized": 2,
-  "personal_web": 1,
-  "personal_video": 1,
-  "review_failed": 4,
-  "no_facts": 7,
+  "web_fit": 25,
+  "video_fit": 95,
+  "verified": 0,
+  "personalized": 0,
+  "personal_web": 0,
+  "personal_video": 0,
+  "review_failed": 0,
+  "no_facts": 0,
   "sent": 10,
   "opt_out": 0,
-  "reply_rate": 1.0,
+  "reply_rate": 0.9,
   "interest_rate": 0.0
  },
- "updated": "2027-01-01 05:41",
+ "updated": "2027-01-02 05:59",
  "leads": 13401,
- "researched": 3280,
+ "researched": 3400,
  "verified": 375,
- "sent_total": 105,
+ "sent_total": 115,
  "waiting": 359,
  "replies": 1,
  "interested": 0,
@@ -34,8 +34,8 @@
   "errors": 0,
   "stopped": "",
   "blocked": {
-   "送信許可が確かめられていない（unverified）": 2143,
-   "日本のメールの相手ではない": 705,
+   "送信許可が確かめられていない（unverified）": 2144,
+   "日本のメールの相手ではない": 824,
    "送信許可が確かめられていない（refused）": 32,
    "個別の文がまだ（レビュー前）": 258,
    "品質判定が合格でない（check）": 39,
@@ -48,11 +48,6 @@
   }
  },
  "days": [
-  {
-   "d": "2026-12-18",
-   "sent": 0,
-   "reply": 0
-  },
   {
    "d": "2026-12-19",
    "sent": 0,
@@ -117,6 +112,11 @@
    "d": "2026-12-31",
    "sent": 10,
    "reply": 2
+  },
+  {
+   "d": "2027-01-01",
+   "sent": 10,
+   "reply": 1
   }
  ],
  "hot": [],
